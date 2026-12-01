@@ -14,7 +14,6 @@ import { BatchLineageTree } from './components/traceability/BatchLineageTree';
 import { BoatDispatchManager } from './components/dispatch/BoatDispatchManager';
 import { MicrobiologyLabView } from './components/lab/MicrobiologyLabView';
 import { ControlTowerView } from './components/controltower/ControlTowerView';
-import { ClaudeScreenGallery } from './components/gallery/ClaudeScreenGallery';
 import { FormulaMaster } from './components/calculators/FormulaMaster';
 
 function AppContent() {
@@ -34,8 +33,6 @@ function AppContent() {
 
   const renderActiveView = () => {
     switch (activeTab) {
-      case 'SCREENS_GALLERY':
-        return <ClaudeScreenGallery />;
       case 'JOURNEY':
         return <ProcessJourneyWorkflow />;
       case 'FACILITY':

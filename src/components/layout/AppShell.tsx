@@ -27,7 +27,6 @@ import {
   ShieldCheck,
   Check,
   Droplets,
-  LayoutGrid,
   FileSpreadsheet
 } from 'lucide-react';
 import { SharedTabletUserSwitch } from '../field/SharedTabletUserSwitch';
@@ -94,17 +93,6 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
       group: t.navGroups.analytics,
       items: [
         { id: 'CONTROL_TOWER', label: t.nav.controlTower, icon: Tv },
-      ]
-    },
-    {
-      group: language === 'en' ? "PLATFORM SPEC & UI" : "SPÉCIFICATIONS UI",
-      items: [
-        { 
-          id: 'SCREENS_GALLERY', 
-          label: language === 'en' ? "33 UI Screens Gallery" : "Galerie 33 Écrans", 
-          icon: LayoutGrid, 
-          badge: "Claude Spec" 
-        }
       ]
     }
   ];
@@ -312,22 +300,6 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
 
           {/* Right: Actions, Demo Guide, Clear Segmented Language Switcher, Network Simulator */}
           <div className="flex items-center space-x-2 flex-shrink-0">
-            {/* Claude 33 UI Screens Gallery Button */}
-            <button
-              onClick={() => onSelectTab(activeTab === 'SCREENS_GALLERY' ? 'FACILITY' : 'SCREENS_GALLERY')}
-              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-sm whitespace-nowrap flex-shrink-0 ${
-                activeTab === 'SCREENS_GALLERY'
-                  ? 'bg-[#0e7478] text-white border-[#115e59] shadow-md ring-2 ring-teal-300'
-                  : 'bg-teal-50 text-teal-900 border-teal-200 hover:bg-teal-100'
-              }`}
-              title="Toggle Claude 33 UI Screens Gallery"
-            >
-              <LayoutGrid className={`w-3.5 h-3.5 flex-shrink-0 ${activeTab === 'SCREENS_GALLERY' ? 'text-white' : 'text-teal-600'}`} />
-              <span className="hidden md:inline font-extrabold">
-                {activeTab === 'SCREENS_GALLERY' ? "Exit Gallery" : "33 Screens"}
-              </span>
-            </button>
-
             {/* Watch Master Demo Video Button */}
             <button
               onClick={() => setShowDemoVideo(true)}
