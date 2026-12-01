@@ -73,7 +73,19 @@ export const ControlTowerView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-3 self-end sm:self-auto">
+        <div className="flex items-center space-x-3 self-end sm:self-auto flex-wrap justify-end gap-2">
+          {/* 6SEN AI Wallboard Delivery Badge */}
+          <div className="bg-white/95 px-3.5 py-2 rounded-2xl shadow-sm border border-white flex items-center space-x-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              {language === 'en' ? 'Delivered by' : 'Livré par'}
+            </span>
+            <img
+              src="/6sen-ai-logo.png"
+              alt="6SEN AI"
+              className="h-5 w-auto object-contain"
+            />
+          </div>
+
           <div className="text-right font-mono bg-white/10 px-4 py-2 rounded-2xl backdrop-blur-md border border-white/10">
             <div className="text-xs text-ocean-200 uppercase font-bold">
               {language === 'en' ? "Madagascar Site Time" : "Heure Site Madagascar"}

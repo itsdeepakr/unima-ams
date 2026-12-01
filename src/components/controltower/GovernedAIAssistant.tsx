@@ -114,18 +114,18 @@ export const GovernedAIAssistant: React.FC = () => {
             <Bot className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 flex-wrap gap-y-1">
               <h3 className="font-bold text-lg text-slate-900">
-                {language === 'en' ? "Governed AI Assistant (Natural-Language Pilot)" : "Assistant IA Gouverné (Pilote Langage Naturel)"}
+                {language === 'en' ? "6SEN AI Governed Assistant (Natural-Language Pilot)" : "Assistant IA Gouverné 6SEN AI (Pilote Langage Naturel)"}
               </h3>
-              <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded-full border border-indigo-200">
-                Azure Claude Boundary
+              <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 text-[10px] font-bold rounded-full border border-indigo-200 flex items-center space-x-1">
+                <span>Delivered by 6SEN AI • Enterprise Boundary</span>
               </span>
             </div>
             <p className="text-xs text-slate-500">
               {language === 'en' 
-                ? "Secure natural language queries on UNIMA production data with strict audit traceability."
-                : "Interrogation sécurisée des données de production UNIMA avec traçabilité stricte des sources."}
+                ? "Secure natural language queries on UNIMA production data by 6SEN AI with strict audit traceability."
+                : "Interrogation sécurisée des données de production UNIMA par 6SEN AI avec traçabilité stricte des sources."}
             </p>
           </div>
         </div>

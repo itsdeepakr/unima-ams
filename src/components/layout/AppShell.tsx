@@ -218,36 +218,67 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
           ))}
         </div>
 
-        {/* Sidebar Footer User Card */}
-        <div className="p-3 border-t border-slate-100 bg-slate-50/50">
+        {/* Sidebar Footer User Card & 6SEN AI Delivery Partner */}
+        <div className="p-3 border-t border-slate-100 bg-slate-50/50 space-y-2.5">
           {!sidebarCollapsed ? (
-            <button
-              onClick={() => setShowUserModal(true)}
-              className="w-full p-2.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-left flex items-center justify-between transition-colors shadow-2xs"
-            >
-              <div className="flex items-center space-x-2.5 truncate">
-                <div className="w-8 h-8 rounded-full bg-ocean-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-xs">
-                  {currentPersona.avatarInitials}
+            <>
+              <button
+                onClick={() => setShowUserModal(true)}
+                className="w-full p-2.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-left flex items-center justify-between transition-colors shadow-2xs"
+              >
+                <div className="flex items-center space-x-2.5 truncate">
+                  <div className="w-8 h-8 rounded-full bg-ocean-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-xs">
+                    {currentPersona.avatarInitials}
+                  </div>
+                  <div className="truncate">
+                    <span className="block font-bold text-xs text-slate-900 truncate">
+                      {currentPersona.name}
+                    </span>
+                    <span className="block text-[10px] text-slate-500 truncate">
+                      {language === 'en' ? currentPersona.roleDisplayEn : currentPersona.roleDisplayFr}
+                    </span>
+                  </div>
                 </div>
-                <div className="truncate">
-                  <span className="block font-bold text-xs text-slate-900 truncate">
-                    {currentPersona.name}
+                <Users className="w-4 h-4 text-slate-400 flex-shrink-0 ml-1" />
+              </button>
+
+              {/* 6SEN AI Product Delivery Branding Card */}
+              <div className="px-3 py-2 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+                    {language === 'en' ? 'Delivered by' : 'Livré par'}
                   </span>
-                  <span className="block text-[10px] text-slate-500 truncate">
-                    {language === 'en' ? currentPersona.roleDisplayEn : currentPersona.roleDisplayFr}
+                  <span className="block text-[10px] font-semibold text-slate-600 truncate mt-0.5">
+                    6SEN AI Platform
                   </span>
                 </div>
+                <img
+                  src="/6sen-ai-logo.png"
+                  alt="6SEN AI"
+                  className="h-6 w-auto object-contain flex-shrink-0"
+                />
               </div>
-              <Users className="w-4 h-4 text-slate-400 flex-shrink-0 ml-1" />
-            </button>
+            </>
           ) : (
-            <button
-              onClick={() => setShowUserModal(true)}
-              className="w-10 h-10 mx-auto rounded-full bg-ocean-600 text-white font-bold text-xs flex items-center justify-center shadow-xs"
-              title={`Logged in as ${currentPersona.name}`}
-            >
-              {currentPersona.avatarInitials}
-            </button>
+            <div className="space-y-2 flex flex-col items-center">
+              <button
+                onClick={() => setShowUserModal(true)}
+                className="w-10 h-10 mx-auto rounded-full bg-ocean-600 text-white font-bold text-xs flex items-center justify-center shadow-xs"
+                title={`Logged in as ${currentPersona.name}`}
+              >
+                {currentPersona.avatarInitials}
+              </button>
+              <div
+                className="w-12 py-1 px-1 rounded-lg bg-white border border-slate-200 flex items-center justify-center shadow-2xs"
+                title="Delivered by 6SEN AI"
+              >
+                <img
+                  src="/6sen-ai-logo.png"
+                  alt="6SEN AI"
+                  className="h-4 w-auto object-contain"
+                />
+              </div>
+            </div>
           )}
         </div>
       </aside>
@@ -276,6 +307,21 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
               <span className="font-bold text-slate-800 truncate">
                 {currentItem?.label || activeTab}
               </span>
+            </div>
+
+            {/* 6SEN AI Delivery Partner Pill */}
+            <div
+              className="hidden xl:flex items-center space-x-2 pl-3 ml-1 border-l border-slate-200"
+              title="Product Engineered & Delivered by 6SEN AI"
+            >
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {language === 'en' ? 'Delivered by' : 'Livré par'}
+              </span>
+              <img
+                src="/6sen-ai-logo.png"
+                alt="6SEN AI"
+                className="h-5 w-auto object-contain"
+              />
             </div>
           </div>
 
@@ -386,6 +432,21 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
           <div className="md:hidden bg-white border-b border-slate-200 p-4 space-y-4 shadow-xl z-20">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center space-x-2">
+                <span className="text-lg">🦐</span>
+                <div>
+                  <span className="font-black text-slate-900 text-sm block leading-none">UNIMA AMS</span>
+                  <span className="text-[10px] font-semibold text-slate-400">Madagascar Aquaculture</span>
+                </div>
+              </div>
+              <div className="flex items-center space-x-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
+                <span className="text-[9px] font-bold uppercase text-slate-400">
+                  {language === 'en' ? 'Delivered by' : 'Livré par'}
+                </span>
+                <img src="/6sen-ai-logo.png" alt="6SEN AI" className="h-4 w-auto object-contain" />
+              </div>
+            </div>
             <div className="space-y-1">
               {navigationGroups.flatMap(g => g.items).map(item => {
                 const Icon = item.icon;
@@ -418,8 +479,31 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
         )}
 
         {/* Main Content Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto pb-16">
-          {children}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl w-full mx-auto pb-12 flex flex-col justify-between">
+          <div>{children}</div>
+
+          {/* Persistent 6SEN AI Delivery Footer */}
+          <footer className="mt-10 pt-5 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div className="flex items-center space-x-2">
+              <span className="font-bold text-slate-700">UNIMA Madagascar AMS</span>
+              <span className="text-slate-300">•</span>
+              <span>
+                {language === 'en'
+                  ? 'Integrated Penaeus monodon Hatchery & Traceability Platform'
+                  : 'Plateforme Intégrée d’Écloserie & Traçabilité Penaeus monodon'}
+              </span>
+            </div>
+            <div className="flex items-center space-x-2.5 bg-white px-3.5 py-1.5 rounded-xl border border-slate-200/90 shadow-2xs">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {language === 'en' ? 'Product Engineered & Delivered by' : 'Produit conçu et livré par'}
+              </span>
+              <img
+                src="/6sen-ai-logo.png"
+                alt="6SEN AI"
+                className="h-5 w-auto object-contain"
+              />
+            </div>
+          </footer>
         </main>
       </div>
 
