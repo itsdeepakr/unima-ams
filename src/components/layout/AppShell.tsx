@@ -286,92 +286,77 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
       {/* 2. MAIN APPLICATION WORKSPACE */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Modern ERP Top App Bar */}
-        <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shadow-2xs">
+        <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 shadow-2xs">
           {/* Left: Mobile hamburger & Breadcrumbs */}
-          <div className="flex items-center space-x-3 min-w-0">
+          <div className="flex items-center space-x-2.5 min-w-0 flex-1 overflow-hidden">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl"
+              className="md:hidden p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl flex-shrink-0"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             {/* Breadcrumb */}
-            <div className="hidden sm:flex items-center space-x-2 text-xs">
-              <span className="font-semibold text-slate-400">UNIMA AMS</span>
-              <span className="text-slate-300">/</span>
-              <span className="font-semibold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md border border-ocean-200">
+            <div className="hidden sm:flex items-center space-x-2 text-xs min-w-0">
+              <span className="font-semibold text-slate-400 whitespace-nowrap flex-shrink-0">UNIMA AMS</span>
+              <span className="text-slate-300 flex-shrink-0">/</span>
+              <span className="hidden lg:inline-flex font-semibold text-ocean-700 bg-ocean-50 px-2 py-0.5 rounded-md border border-ocean-200 whitespace-nowrap flex-shrink-0">
                 {language === 'en' ? "Integrated Complex" : "Complexe Intégré"}
               </span>
-              <span className="text-slate-300">/</span>
-              <span className="font-bold text-slate-800 truncate">
+              <span className="hidden lg:inline text-slate-300 flex-shrink-0">/</span>
+              <span className="font-bold text-slate-800 truncate min-w-0">
                 {currentItem?.label || activeTab}
               </span>
-            </div>
-
-            {/* 6SEN AI Delivery Partner Pill */}
-            <div
-              className="hidden xl:flex items-center space-x-2 pl-3 ml-1 border-l border-slate-200"
-              title="Product Engineered & Delivered by 6SEN AI"
-            >
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'en' ? 'Delivered by' : 'Livré par'}
-              </span>
-              <img
-                src="/6sen-ai-logo.png"
-                alt="6SEN AI"
-                className="h-5 w-auto object-contain"
-              />
             </div>
           </div>
 
           {/* Right: Actions, Demo Guide, Clear Segmented Language Switcher, Network Simulator */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
+          <div className="flex items-center space-x-2 flex-shrink-0">
             {/* Claude 33 UI Screens Gallery Button */}
             <button
               onClick={() => onSelectTab(activeTab === 'SCREENS_GALLERY' ? 'FACILITY' : 'SCREENS_GALLERY')}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-sm ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-sm whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'SCREENS_GALLERY'
                   ? 'bg-[#0e7478] text-white border-[#115e59] shadow-md ring-2 ring-teal-300'
                   : 'bg-teal-50 text-teal-900 border-teal-200 hover:bg-teal-100'
               }`}
               title="Toggle Claude 33 UI Screens Gallery"
             >
-              <LayoutGrid className="w-3.5 h-3.5 text-teal-600" />
+              <LayoutGrid className={`w-3.5 h-3.5 flex-shrink-0 ${activeTab === 'SCREENS_GALLERY' ? 'text-white' : 'text-teal-600'}`} />
               <span className="hidden md:inline font-extrabold">
-                {activeTab === 'SCREENS_GALLERY' ? "Exit Gallery" : "33 UI Screens"}
+                {activeTab === 'SCREENS_GALLERY' ? "Exit Gallery" : "33 Screens"}
               </span>
             </button>
 
             {/* Watch Master Demo Video Button */}
             <button
               onClick={() => setShowDemoVideo(true)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm hover:from-emerald-700 hover:to-teal-700 transition-all border border-emerald-500"
+              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm hover:from-emerald-700 hover:to-teal-700 transition-all border border-emerald-500 whitespace-nowrap flex-shrink-0"
               title="Watch In-Depth 10-Minute Storytelling Demo Video"
             >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-200 flex-shrink-0" />
               <span className="hidden sm:inline font-extrabold">
-                {language === 'en' ? "Watch Demo Video (10m)" : "Vidéo Démo (10m)"}
+                {language === 'en' ? "Demo Video" : "Vidéo Démo"}
               </span>
             </button>
 
             {/* Interactive Demo Guide Button */}
             <button
               onClick={() => setShowDemoGuide(true)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-ocean-600 to-cyan-600 text-white shadow-sm hover:from-ocean-700 hover:to-cyan-700 transition-all border border-ocean-500"
+              className="flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-ocean-600 to-cyan-600 text-white shadow-sm hover:from-ocean-700 hover:to-cyan-700 transition-all border border-ocean-500 whitespace-nowrap flex-shrink-0"
               title="Open Complete End-to-End Demo Workflow Guide"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
               <span className="hidden sm:inline">
-                {language === 'en' ? "Interactive Demo Guide" : "Guide de Démo"}
+                {language === 'en' ? "Demo Guide" : "Guide Démo"}
               </span>
             </button>
 
             {/* Segmented Language Selector (Unmistakable English Default + French Toggle) */}
-            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold flex-shrink-0">
               <button
                 onClick={() => setLanguage('en')}
-                className={`px-2 py-1 rounded-lg transition-all flex items-center space-x-1 ${
+                className={`px-2 py-1 rounded-lg transition-all flex items-center space-x-1 whitespace-nowrap ${
                   language === 'en'
                     ? 'bg-white text-ocean-700 shadow-xs border border-slate-200/80 font-black'
                     : 'text-slate-500 hover:text-slate-800 font-semibold'
@@ -383,7 +368,7 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
               </button>
               <button
                 onClick={() => setLanguage('fr')}
-                className={`px-2 py-1 rounded-lg transition-all flex items-center space-x-1 ${
+                className={`px-2 py-1 rounded-lg transition-all flex items-center space-x-1 whitespace-nowrap ${
                   language === 'fr'
                     ? 'bg-white text-ocean-700 shadow-xs border border-slate-200/80 font-black'
                     : 'text-slate-500 hover:text-slate-800 font-semibold'
@@ -398,7 +383,7 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
             {/* Offline Simulation Switcher */}
             <button
               onClick={() => setOnline(!isOnline)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-2xs ${
+              className={`flex items-center space-x-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all border shadow-2xs whitespace-nowrap flex-shrink-0 ${
                 isOnline
                   ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
                   : 'bg-amber-100 text-amber-900 border-amber-300 ring-2 ring-amber-300 animate-pulse'
@@ -407,12 +392,12 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
             >
               {isOnline ? (
                 <>
-                  <Wifi className="w-3.5 h-3.5 text-emerald-600" />
+                  <Wifi className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
                   <span className="hidden sm:inline">{t.common.online}</span>
                 </>
               ) : (
                 <>
-                  <WifiOff className="w-3.5 h-3.5 text-amber-700" />
+                  <WifiOff className="w-3.5 h-3.5 text-amber-700 flex-shrink-0" />
                   <span>{t.common.offline} ({queuedTransactions.length})</span>
                 </>
               )}
@@ -421,7 +406,7 @@ export const AppShell: React.FC<Props> = ({ activeTab, onSelectTab, children }) 
             {/* Reset Data Button */}
             <button
               onClick={resetToDefaults}
-              className="hidden sm:flex items-center space-x-1 p-2 text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 rounded-xl transition-colors"
+              className="hidden sm:flex items-center space-x-1 p-2 text-slate-400 hover:text-ocean-600 hover:bg-ocean-50 rounded-xl transition-colors flex-shrink-0"
               title="Reset Database to Fresh English Seed State"
             >
               <RotateCcw className="w-4 h-4" />
