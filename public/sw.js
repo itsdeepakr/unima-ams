@@ -1,5 +1,5 @@
 // UNIMA AMS Progressive Web App Service Worker (Delivered by 6SEN AI)
-const CACHE_NAME = 'unima-ams-v2';
+const CACHE_NAME = 'unima-ams-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -33,8 +33,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (event.request.headers.has('range')) return;
   const url = new URL(event.request.url);
   if (!url.protocol.startsWith('http') || url.origin !== self.location.origin) {
+    return;
+  }
+  if (url.pathname.endsWith('.mp4') || url.pathname.endsWith('.webm')) {
     return;
   }
 
