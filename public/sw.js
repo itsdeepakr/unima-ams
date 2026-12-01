@@ -1,9 +1,11 @@
-// UNIMA AMS Progressive Web App Service Worker
-const CACHE_NAME = 'unima-ams-v1';
+// UNIMA AMS Progressive Web App Service Worker (Delivered by 6SEN AI)
+const CACHE_NAME = 'unima-ams-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/manifest.json'
+  '/manifest.json',
+  '/6sen-ai-logo.png',
+  '/icon-192.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -22,6 +24,7 @@ self.addEventListener('activate', (event) => {
           if (name !== CACHE_NAME) {
             return caches.delete(name);
           }
+          return Promise.resolve();
         })
       );
     }).then(() => self.clients.claim())
@@ -29,25 +32,34 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Network first, falling back to cache
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (!url.protocol.startsWith('http') || url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Network first, falling back to cache safely (never return undefined)
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200) {
+        if (response && response.status === 200 && response.type === 'basic') {
           const responseToCache = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
+            cache.put(event.request, responseToCache).catch(() => {});
           });
         }
         return response;
       })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) return cachedResponse;
-          if (event.request.mode === 'navigate') {
-            return caches.match('/index.html');
-          }
-        });
+      .catch(async () => {
+        const cachedResponse = await caches.match(event.request);
+        if (cachedResponse) return cachedResponse;
+
+        if (event.request.mode === 'navigate') {
+          const shell = await caches.match('/index.html');
+          if (shell) return shell;
+        }
+
+        return Response.error();
       })
   );
 });
