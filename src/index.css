@@ -9,6 +9,20 @@
   body {
     @apply bg-slate-50 text-slate-800 antialiased font-sans selection:bg-ocean-100 selection:text-ocean-900;
   }
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    @apply outline-none ring-2 ring-ocean-500 ring-offset-1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @keyframes fadeIn {

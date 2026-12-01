@@ -1,5 +1,5 @@
 // UNIMA AMS Progressive Web App Service Worker (Delivered by 6SEN AI)
-const CACHE_NAME = 'unima-ams-v3';
+const CACHE_NAME = 'unima-ams-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',

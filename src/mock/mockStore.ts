@@ -148,7 +148,7 @@ export interface GlobalSearchResult {
   meta: Record<string, string | number | undefined>;
 }
 
-const STORAGE_KEY = 'unima_ams_state_v5';
+const STORAGE_KEY = 'unima_ams_state_v6';
 
 class MockStore {
   // Hatchery Core
@@ -209,7 +209,7 @@ class MockStore {
   private selectedDepartment: 'ALL' | DepartmentId = 'ALL';
   private selectedDateStr: string = '2026-11-26';
   private deviceViewMode: 'AUTO' | 'TABLET' | 'DESKTOP' | 'TV_CONTROL_TOWER' = 'DESKTOP';
-  private navLayoutMode: 'TOP_RIBBON' | 'SIDEBAR' = 'TOP_RIBBON';
+  private navLayoutMode: 'TOP_RIBBON' | 'SIDEBAR' = 'SIDEBAR';
 
   private listeners: Set<() => void> = new Set();
 
@@ -219,7 +219,7 @@ class MockStore {
 
   private loadState() {
     try {
-      ['unima_ams_state_v1', 'unima_ams_state_v2', 'unima_ams_state_v3', 'unima_ams_state_v4'].forEach((k) => {
+      ['unima_ams_state_v1', 'unima_ams_state_v2', 'unima_ams_state_v3', 'unima_ams_state_v4', 'unima_ams_state_v5'].forEach((k) => {
         try {
           localStorage.removeItem(k);
         } catch {
@@ -276,7 +276,7 @@ class MockStore {
         this.selectedDepartment = p.selectedDepartment || 'ALL';
         this.selectedDateStr = p.selectedDateStr || '2026-11-26';
         this.deviceViewMode = p.deviceViewMode || 'DESKTOP';
-        this.navLayoutMode = p.navLayoutMode || 'TOP_RIBBON';
+        this.navLayoutMode = p.navLayoutMode || 'SIDEBAR';
         if (p.currentPersonaId) {
           this.currentPersona = this.users.find((u) => u.id === p.currentPersonaId) || this.users[0];
         }
@@ -417,6 +417,7 @@ class MockStore {
     this.selectedDepartment = 'ALL';
     this.selectedSite = 'ALL';
     this.selectedDateStr = '2026-11-26';
+    this.navLayoutMode = 'SIDEBAR';
     this.saveState();
   }
 
