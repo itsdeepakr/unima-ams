@@ -19,6 +19,10 @@ import {
   LarvalDailyRecord,
   TransferRecord
 } from '../types/aquaculture';
+import {
+  EXTENDED_MIFOKO_TANKS,
+  INITIAL_EXTENDED_SPAWNING_RECORDS,
+} from './extendedSeedData';
 
 // 1. UNIMA OPERATIONAL TANKS (Preparation, Maturation, Spawning, Larval, Nursery, Feeds)
 export const INITIAL_TANKS: Tank[] = [
@@ -245,54 +249,8 @@ export const INITIAL_TANKS: Tank[] = [
     hasAlert: false
   },
 
-  // Nursery Acclimatisation Tank (NUR_01)
-  {
-    id: 'NUR_01',
-    name: 'NUR_01 — Nursery Acclimatisation Tank 1 (PL6 Expedition Ready)',
-    shortCode: 'NUR_01',
-    siteId: 'LARVAL_FACILITY',
-    areaId: 'NURSERY',
-    volumeM3: 40,
-    waterSystem: 'OPEN_FLOW',
-    status: 'ACTIVE',
-    currentStage: 'NURSERY',
-    currentBatchId: 'BATCH-2026_02-BIO-0008',
-    stockCount: 840000,
-    daysInTank: 19,
-    lastReadingTime: '2026-11-25 07:30',
-    lastFeedingTime: '2026-11-25 08:50',
-    hasAlert: false
-  },
-
-  // Live Feeds Production (ALG_01, ART_02)
-  {
-    id: 'ALG_01',
-    name: 'ALG_01 — Live Microalgae Photobioreactor (Chaetoceros 10^6 c/mL)',
-    shortCode: 'ALG_01',
-    siteId: 'LARVAL_FACILITY',
-    areaId: 'ALGAE',
-    volumeM3: 0.2, // 200L culture drum
-    waterSystem: 'OPEN_FLOW',
-    status: 'ACTIVE',
-    currentStage: 'NAUPLII',
-    stockCount: 0,
-    lastReadingTime: '2026-11-25 06:00',
-    hasAlert: false
-  },
-  {
-    id: 'ART_02',
-    name: 'ART_02 — Artemia Decapsulation & Hatching Cone (500L Sep-Art)',
-    shortCode: 'ART_02',
-    siteId: 'LARVAL_FACILITY',
-    areaId: 'ARTEMIA',
-    volumeM3: 0.5,
-    waterSystem: 'OPEN_FLOW',
-    status: 'ACTIVE',
-    currentStage: 'NAUPLII',
-    stockCount: 0,
-    lastReadingTime: '2026-11-25 06:15',
-    hasAlert: false
-  }
+  // Extended MIFOKO Greenhouses: BM_1.6..2.8, EL_01..24, NU_01..08, Art_01..20, AT-1
+  ...EXTENDED_MIFOKO_TANKS
 ];
 
 // 2. AUTHENTIC INDIVIDUAL BROODSTOCK SHRIMP (MALES & FEMALES FROM EXCEL)
@@ -471,6 +429,59 @@ export const INITIAL_BROODSTOCK_INDIVIDUALS: BroodstockIndividual[] = [
     cumulativeEggs: 420000,
     certification: 'LABEL_ROUGE',
     status: 'ACTIVE'
+  },
+  // Lost-tag pool individuals (Untagged in BM_1.4)
+  {
+    id: 'F_SG26.01_UNTAG_01',
+    sex: 'F',
+    family: 'SG26.01',
+    averageWeightGrams: 102,
+    ageDays: 112,
+    isUntagged: true,
+    inferredOriginTag: 'Ro-0041',
+    batchCode: '2027_01',
+    receptionDate: '2026-09-12',
+    storeroomId: 'COLD_ROOM',
+    siteOfOrigin: 'Mahajamba Domestication Pond',
+    tankOfOrigin: 'P_1.2',
+    currentTankId: 'BM_1.4',
+    originalMaturationTankId: 'BM_1.4',
+    gonadStage: 3,
+    isAblated: true,
+    ablationDate: '2026-10-05',
+    welfareObservations: [],
+    moltCount: 2,
+    spawningCount: 1,
+    cumulativeEggs: 390000,
+    certification: 'BIO',
+    status: 'ACTIVE',
+    comments: 'Ring slipped after last molt — in BM_1.4 lost-tag pool awaiting re-tag'
+  },
+  {
+    id: 'F_SG26.01_UNTAG_02',
+    sex: 'F',
+    family: 'SG26.01',
+    averageWeightGrams: 98,
+    ageDays: 110,
+    isUntagged: true,
+    inferredOriginTag: 'Ja-0018',
+    batchCode: '2027_01',
+    receptionDate: '2026-09-12',
+    storeroomId: 'COLD_ROOM',
+    siteOfOrigin: 'Mahajamba Domestication Pond',
+    tankOfOrigin: 'P_1.2',
+    currentTankId: 'BM_1.4',
+    originalMaturationTankId: 'BM_1.4',
+    gonadStage: 2,
+    isAblated: true,
+    ablationDate: '2026-10-05',
+    welfareObservations: ['Mo'],
+    moltCount: 3,
+    spawningCount: 0,
+    cumulativeEggs: 0,
+    certification: 'BIO',
+    status: 'ACTIVE',
+    comments: 'Soft carapace post-molt, missing eyetag'
   }
 ];
 
@@ -593,7 +604,8 @@ export const INITIAL_SPAWNING_RECORDS: SpawningRecord[] = [
     operator: 'Jean Biologist',
     notes: 'Excel verified record: F_SG26.01_N_0087 overnight spawn in SP_18.',
     syncStatus: 'SYNCED'
-  }
+  },
+  ...INITIAL_EXTENDED_SPAWNING_RECORDS
 ];
 
 // 5. PRODUCTION BATCHES & LARVAL RECEPTION RECORDS
@@ -669,7 +681,7 @@ export const INITIAL_BATCHES: ProductionBatch[] = [
     stage: 'NURSERY',
     currentStadeMajoritaire: 'PL6',
     siteId: 'LARVAL_FACILITY',
-    currentTankId: 'NUR_01',
+    currentTankId: 'NU_01',
     hatchDate: '2026-11-06',
     ageDays: 19,
     lockedBaselineInput: 1100000,
@@ -917,28 +929,34 @@ export const INITIAL_READINGS: WaterQualityReading[] = [
   }
 ];
 
-// 9. MARITIME EXPEDITION TO AQUALMA (EXCEL SPECIFICATION)
+// 9. MARITIME EXPEDITION TO AQUALMA / MAHAJAMBA (CONSOLIDATED SPEC)
 export const INITIAL_DISPATCHES: DispatchRecord[] = [
   {
-    id: 'EXP_2026_0088',
+    id: 'MIFOKO_2026_0042',
     date: '2026-11-25',
     site: 'MIFOKO Hatchery Maritime Dock',
-    batchCode: '2026_02/BIO/0008',
-    sourceTankId: 'NUR_01',
-    closeTank: true, // Auto close tank
-    stadeAtExpedition: 'PL6',
-    destinationFarm: 'AQUALMA_POND_A',
-    nbHarvested: 840000, // Exact biological count
-    nbShipped: 800000,   // Net count less security margin
-    averageWeightMg: 8.5, // 8.5 milligrams (from Excel)
-    // Cold Chain Chronometer
+    batchCode: '2026_11/BIO/0042',
+    sourceTankId: 'NU_03',
+    tankLines: [
+      { sourceTankId: 'NU_03', batchCode: '2026_11/BIO/0042', boxColour: 'Red', boxCount: 28, boxVolumeLiters: 20, nbHarvested: 440000, nbShipped: 420000, animalsPerBox: 15000, animalsPerLiter: 750, closeTank: true },
+      { sourceTankId: 'NU_06', batchCode: '2026_11/LR/0043', boxColour: 'Black', boxCount: 28, boxVolumeLiters: 20, nbHarvested: 400000, nbShipped: 380000, animalsPerBox: 13571, animalsPerLiter: 679, closeTank: false },
+    ],
+    closeTank: true,
+    stadeAtExpedition: 'PL12',
+    destinationFarm: 'MAHAJAMBA_NORD',
+    destinationPondId: 'PG01A',
+    nbHarvested: 840000,
+    nbShipped: 800000,
+    averageWeightMg: 8.5,
     packingStartTime: '03:30',
     packingEndTime: '05:00',
-    timeSpentPackingHours: 1.5, // 1.5h spent packing (from Excel)
-    numberBoxes: 84,
-    boxCount: 84,
-    estimatedPlPerBox: 10000,
-    totalDispatchedPl: 840000,
+    timeSpentPackingHours: 1.5,
+    numberBoxes: 56,
+    boxCount: 56,
+    boxVolumeLiters: 20,
+    estimatedPlPerBox: 14286,
+    animalsPerLiter: 714,
+    totalDispatchedPl: 800000,
     averageBoxTemperatureC: 23.5,
     averageBoxPh: 8.05,
     temperatureC: 23.5,
@@ -946,16 +964,16 @@ export const INITIAL_DISPATCHES: DispatchRecord[] = [
     doMgL: 7.2,
     departureTime: '2026-11-25 04:00',
     batchId: 'BATCH-2026_02-BIO-0008',
-    packingDensityGPerL: 7.8, // Compliant with <10g/L
+    packingDensityGPerL: 7.8,
     transportVehicleType: 'Fast Speed Vessel BATEAU-VEDETTE-UNIMA-03',
     driverTransportRef: 'VESSEL-UNIMA-NAV-03',
     transportDepartureDate: '2026-11-25',
     transportDepartureHour: '05:30',
     totalTimePackingAndTransportHours: 4.5,
-    maxSlaDeadlineTime: '2026-11-25 15:30', // 10h SLA
+    maxSlaDeadlineTime: '2026-11-25 13:30',
     status: 'IN_TRANSIT_BOAT',
-    responsibleOperator: 'Manda Site Operations Manager',
-    observations: 'Excel verified dispatch: 84 boxes sent to Aqualma Pond A at 8.5 mg average weight.'
+    responsibleOperator: 'Manda R.',
+    observations: 'Multi-tank expedition: Red boxes (NU_03) + Black boxes (NU_06), 20L oxygenated boxes -> PG01A.'
   }
 ];
 
@@ -1060,7 +1078,7 @@ export const INITIAL_LAB_SAMPLES: LabSample[] = [
   }
 ];
 
-// 12. USER PERSONAS
+// 12. USER PERSONAS (RBAC Scopes, PINs, Supervisor Flags & Access Expiry)
 export const PERSONAS: UserPersona[] = [
   {
     id: 'P-01',
@@ -1069,6 +1087,14 @@ export const PERSONAS: UserPersona[] = [
     roleDisplayFr: 'Directeur de Site',
     roleDisplayEn: 'Site Operations Manager',
     assignedSite: 'ALL',
+    allowedLocations: ['MIFOKO', 'MAHAJAMBA'],
+    allowedDepartments: ['BROODSTOCK', 'LARVAE', 'FARM', 'OPERATIONS'],
+    permissions: ['CHLORINATE_TANK', 'LOCK_LARVAL_BASELINE', 'APPROVE_CORRECTION', 'OVERRIDE_GEOFENCE', 'RESOLVE_SYNC_CONFLICT', 'EDIT_MASTER_DATA', 'EDIT_THRESHOLDS', 'EDIT_GEOFENCE', 'MANAGE_USERS', 'EDIT_FARM_MAP', 'RECONCILE_DISPATCH'],
+    pin: '1111',
+    isSupervisor: true,
+    validFrom: '2026-01-01',
+    expiresAt: '2027-12-31',
+    active: true,
     avatarInitials: 'MR'
   },
   {
@@ -1078,24 +1104,48 @@ export const PERSONAS: UserPersona[] = [
     roleDisplayFr: 'Responsable Écloserie',
     roleDisplayEn: 'Hatchery Production Head',
     assignedSite: 'BROODSTOCK_FACILITY',
+    allowedLocations: ['MIFOKO'],
+    allowedDepartments: ['BROODSTOCK', 'LARVAE', 'OPERATIONS'],
+    permissions: ['LOCK_LARVAL_BASELINE', 'APPROVE_CORRECTION', 'OVERRIDE_GEOFENCE', 'RESOLVE_SYNC_CONFLICT', 'EDIT_THRESHOLDS', 'RECONCILE_DISPATCH'],
+    pin: '2222',
+    isSupervisor: true,
+    validFrom: '2026-01-01',
+    expiresAt: '2027-06-30',
+    active: true,
     avatarInitials: 'RV'
   },
   {
     id: 'P-03',
-    name: 'Jean B.',
+    name: 'Rivo R.',
     role: 'BIOLOGIST',
     roleDisplayFr: 'Biologiste Géniteurs',
     roleDisplayEn: 'Broodstock Biologist',
     assignedSite: 'BROODSTOCK_FACILITY',
-    avatarInitials: 'JB'
+    allowedLocations: ['MIFOKO'],
+    allowedDepartments: ['BROODSTOCK', 'OPERATIONS'],
+    permissions: ['OVERRIDE_GEOFENCE'],
+    pin: '1234',
+    isSupervisor: false,
+    validFrom: '2026-01-01',
+    expiresAt: '2027-03-31',
+    active: true,
+    avatarInitials: 'RR'
   },
   {
     id: 'P-04',
     name: 'Aina T.',
     role: 'TECHNICIAN',
-    roleDisplayFr: 'Technicien de Quart',
-    roleDisplayEn: 'Shift Technician',
+    roleDisplayFr: 'Technicien Larvaire',
+    roleDisplayEn: 'Larval Shift Technician',
     assignedSite: 'LARVAL_FACILITY',
+    allowedLocations: ['MIFOKO'],
+    allowedDepartments: ['LARVAE', 'OPERATIONS'],
+    permissions: ['LOCK_LARVAL_BASELINE'],
+    pin: '2468',
+    isSupervisor: false,
+    validFrom: '2026-01-01',
+    expiresAt: '2026-12-15', // Near expiry demo alert
+    active: true,
     avatarInitials: 'AT'
   },
   {
@@ -1105,6 +1155,48 @@ export const PERSONAS: UserPersona[] = [
     roleDisplayFr: 'Responsable Microbiologie',
     roleDisplayEn: 'Microbiology QA Lead',
     assignedSite: 'ALL',
+    allowedLocations: ['MIFOKO', 'MAHAJAMBA'],
+    allowedDepartments: ['BROODSTOCK', 'LARVAE', 'FARM', 'OPERATIONS'],
+    permissions: ['CHLORINATE_TANK', 'APPROVE_CORRECTION', 'EDIT_MASTER_DATA'],
+    pin: '3333',
+    isSupervisor: true,
+    validFrom: '2026-01-01',
+    expiresAt: '2027-12-31',
+    active: true,
     avatarInitials: 'JL'
+  },
+  {
+    id: 'P-06',
+    name: 'Fidy A.',
+    role: 'FARM_MANAGER',
+    roleDisplayFr: 'Chef de Ferme Mahajamba',
+    roleDisplayEn: 'Mahajamba Farm Manager',
+    assignedSite: 'MAHAJAMBA_FARM',
+    allowedLocations: ['MAHAJAMBA'],
+    allowedDepartments: ['FARM', 'OPERATIONS'],
+    permissions: ['OVERRIDE_GEOFENCE', 'EDIT_FARM_MAP', 'RECONCILE_DISPATCH', 'RESOLVE_SYNC_CONFLICT'],
+    pin: '5555',
+    isSupervisor: true,
+    validFrom: '2026-01-01',
+    expiresAt: '2027-12-31',
+    active: true,
+    avatarInitials: 'FA'
+  },
+  {
+    id: 'P-07',
+    name: 'Miary S.',
+    role: 'ADMIN',
+    roleDisplayFr: 'Administrateur Système',
+    roleDisplayEn: 'System & Governance Admin',
+    assignedSite: 'ALL',
+    allowedLocations: ['MIFOKO', 'MAHAJAMBA'],
+    allowedDepartments: ['BROODSTOCK', 'LARVAE', 'FARM', 'OPERATIONS'],
+    permissions: ['CHLORINATE_TANK', 'LOCK_LARVAL_BASELINE', 'APPROVE_CORRECTION', 'OVERRIDE_GEOFENCE', 'RESOLVE_SYNC_CONFLICT', 'EDIT_MASTER_DATA', 'EDIT_THRESHOLDS', 'EDIT_GEOFENCE', 'MANAGE_USERS', 'EDIT_FARM_MAP', 'RECONCILE_DISPATCH'],
+    pin: '9999',
+    isSupervisor: true,
+    validFrom: '2026-01-01',
+    expiresAt: '2028-01-01',
+    active: true,
+    avatarInitials: 'MS'
   }
 ];

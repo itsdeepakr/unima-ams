@@ -38,6 +38,7 @@ import { LarvalInceptionModal } from '../larval/LarvalInceptionModal';
 import { LarvalTransferModal } from '../larval/LarvalTransferModal';
 import { BoatDispatchManager } from '../dispatch/BoatDispatchManager';
 import { BatchLineageTree } from '../traceability/BatchLineageTree';
+import { FarmContainer } from '../farm/FarmContainer';
 
 export type JourneyStageId = 
   | 'BROODSTOCK_RECEPTION'
@@ -47,6 +48,7 @@ export type JourneyStageId =
   | 'LARVAL_DAILY'
   | 'GROUPMENT_NURSERY'
   | 'MARITIME_EXPEDITION'
+  | 'FARM_GROWOUT'
   | 'TRACEABILITY_AUDIT';
 
 interface StageMeta {
@@ -147,7 +149,7 @@ const STAGES: StageMeta[] = [
     qualityStandardFr: 'Sommation des bases initiales • Balise G officielle • Écart d\'âge ≤ 2 jours',
     safeguardRuleEn: 'Automatic code generation: YYYY_MM/QUALITY/G/XXXX with summed parent baselines',
     safeguardRuleFr: 'Code fusionné automatique YYYY_MM/QUALITY/G/XXXX avec bases cumulées',
-    targetTanks: ['NUR_01']
+    targetTanks: ['NU_01..08']
   },
   {
     id: 'MARITIME_EXPEDITION',
@@ -157,24 +159,38 @@ const STAGES: StageMeta[] = [
     shortCode: 'DISPATCH',
     operationalPhase: 'EXPEDITION',
     icon: Ship,
-    qualityStandardEn: 'Packing duration ≤ 2.5h • Total cold-chain transit ≤ 10h SLA • Individual weight in mg',
-    qualityStandardFr: 'Emballage ≤ 2.5h • SLA transport total ≤ 10h • Poids individuel en mg',
-    safeguardRuleEn: 'Label Rouge packing density < 10 g/L & dock reception count reconciliation',
-    safeguardRuleFr: 'Densité d\'emballage < 10 g/L & réconciliation du comptage à quai',
-    targetTanks: ['NUR_01 ➔ AQUALMA']
+    qualityStandardEn: 'Packing duration ≤ 2.5h • Cold-chain transit ≤ 10h SLA • 100×150mm Thermal Sticker',
+    qualityStandardFr: 'Emballage ≤ 2.5h • SLA transport ≤ 10h • Étiquette Thermique 100×150mm',
+    safeguardRuleEn: 'Label Rouge packing density < 10 g/L (20L boxes) & multi-tank dock reconciliation',
+    safeguardRuleFr: 'Densité < 10 g/L (boîtes 20L) & réconciliation multi-bacs à quai',
+    targetTanks: ['MIFOKO ➔ MAHAJAMBA']
+  },
+  {
+    id: 'FARM_GROWOUT',
+    stepNumber: 8,
+    titleEn: '8. Mahajamba Grow-Out & Harvest',
+    titleFr: '8. Ferme Mahajamba & Pêche Usine',
+    shortCode: 'FARM',
+    operationalPhase: 'GROWOUT',
+    icon: Scale,
+    qualityStandardEn: '35-section Pond Prep • PG→G transfer • Weekly trimmed bag mean & HO% intervals',
+    qualityStandardFr: 'Prép. 35 zones • Transfert PG→G • Moyenne élaguée hebdo & intervalles HO%',
+    safeguardRuleEn: 'Supervisor sign-off required for AI count adjustments > 5% vs book count',
+    safeguardRuleFr: 'Validation superviseur requise pour tout écart IA > 5%',
+    targetTanks: ['PG_101, G08A → FAC']
   },
   {
     id: 'TRACEABILITY_AUDIT',
-    stepNumber: 8,
-    titleEn: '8. Batch Pedigree & Quality Audit',
-    titleFr: '8. Généalogie & Audit Qualité',
+    stepNumber: 9,
+    titleEn: '9. 9-Link Trace Hub & Network Maps',
+    titleFr: '9. Hub Traçabilité 9 Liens & Cartes',
     shortCode: 'AUDIT',
     operationalPhase: 'AUDIT',
     icon: Award,
-    qualityStandardEn: 'Zero-lineage break • Label Rouge & Organic certified audit trail',
-    qualityStandardFr: 'Traçabilité sans faille • Certification Bio & Label Rouge',
-    safeguardRuleEn: 'Complete gene-to-pond traceability tree connecting parent genitor to grow-out pond',
-    safeguardRuleFr: 'Arbre généalogique complet du géniteur au bassin de grossissement',
+    qualityStandardEn: '9-Link completeness • 6 SVG Network Maps • Label Rouge & BIO audit passport',
+    qualityStandardFr: 'Complétude 9 maillons • 6 Cartes Réseau SVG • Passeport Audit BIO & Label Rouge',
+    safeguardRuleEn: 'Complete gene-to-factory traceability connecting parent genitor to BX & FAC lot',
+    safeguardRuleFr: 'Arbre généalogique complet du géniteur jusqu\'aux lots BX et FAC',
     targetTanks: ['ALL COMPLEX']
   }
 ];
@@ -350,7 +366,7 @@ export const ProcessJourneyWorkflow: React.FC = () => {
         )}
 
         {activeStageId === 'SPAWNING_INDUCTION' && (
-          <SpawningWizard onSpawningCompleted={() => setActiveStageId('LARVAL_INCEPTION')} />
+          <SpawningWizard />
         )}
 
         {activeStageId === 'LARVAL_INCEPTION' && (
@@ -371,12 +387,12 @@ export const ProcessJourneyWorkflow: React.FC = () => {
                 {language === 'en' ? "+ Open Inception Form" : "+ Formulaire d'Ensemencement"}
               </button>
             </div>
-            <LarvalDailyMatrix onOpenTransfer={() => setActiveStageId('GROUPMENT_NURSERY')} />
+            <LarvalDailyMatrix initialSubTab="RECEPTION" />
           </div>
         )}
 
         {activeStageId === 'LARVAL_DAILY' && (
-          <LarvalDailyMatrix onOpenTransfer={() => setActiveStageId('GROUPMENT_NURSERY')} />
+          <LarvalDailyMatrix initialSubTab="DAILY" />
         )}
 
         {activeStageId === 'GROUPMENT_NURSERY' && (
@@ -397,12 +413,16 @@ export const ProcessJourneyWorkflow: React.FC = () => {
                 {language === 'en' ? "+ Launch Groupment Wizard" : "+ Lancer Regroupement"}
               </button>
             </div>
-            <LarvalDailyMatrix onOpenTransfer={() => setShowTransferModal(true)} />
+            <LarvalDailyMatrix initialSubTab="TRANSFERS" />
           </div>
         )}
 
         {activeStageId === 'MARITIME_EXPEDITION' && (
           <BoatDispatchManager />
+        )}
+
+        {activeStageId === 'FARM_GROWOUT' && (
+          <FarmContainer />
         )}
 
         {activeStageId === 'TRACEABILITY_AUDIT' && (

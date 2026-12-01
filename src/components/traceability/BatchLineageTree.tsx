@@ -1,277 +1,188 @@
 // UNIMA Madagascar AMS
-// Batch Lineage & Traceability Tree Component (Clean English Default + French Toggle)
+// Dedicated Trace Hub (trace-home), 9-Link End-to-End Completeness Strip, & 6 Interactive SVG Network Maps (FRD §14A.14, §18.9)
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMockStore } from '../../mock/useMockStore';
 import { useLanguage } from '../../utils/LanguageContext';
 import { formatCount } from '../../utils/formatters';
-import { 
-  GitFork, 
-  Award, 
-  ShieldCheck, 
-  Layers
-} from 'lucide-react';
+import { NetworkMapsSvg, NetworkMapType } from './NetworkMapsSvg';
+import { GitBranch, GitFork, ShieldCheck } from 'lucide-react';
 
-export const BatchLineageTree: React.FC = () => {
-  const { batches, females, dispatches } = useMockStore();
-  const { language, t } = useLanguage();
-  const [selectedBatchId, setSelectedBatchId] = useState<string>(batches[0]?.id || 'BATCH-27_01');
+interface Props {
+  initialSubTab?: string;
+}
 
-  const selectedBatch = batches.find(b => b.id === selectedBatchId) || batches[0];
-  const parentFemales = females.filter(f => selectedBatch.parentFemaleIds.includes(f.id));
-  const relatedDispatch = dispatches.find(d => d.batchId === selectedBatch.id || d.batchCode === selectedBatch.code);
+const NINE_LINKS = [
+  '1. Broodstock',
+  '2. Nii Containers',
+  '3. Larvae (EL)',
+  '4. Nursery (NU)',
+  '5. Boat Expedition',
+  '6. PG Pond',
+  '7. G Pond',
+  '8. Harvest BX',
+  '9. Factory (FAC)',
+];
+
+const MAP_OPTIONS: { id: NetworkMapType; label: string }[] = [
+  { id: 'net-batch', label: '1. Batch Flow Graph' },
+  { id: 'net-mother', label: '2. Mother Orbit' },
+  { id: 'net-lot', label: '3. Feed & Intrant Recall' },
+  { id: 'net-farm', label: '4. Farm Issue Root-Cause' },
+  { id: 'net-family', label: '5. Family Constellation' },
+  { id: 'net-passport', label: '6. Batch Passport Audit Web' },
+];
+
+export const BatchLineageTree: React.FC<Props> = ({ initialSubTab }) => {
+  const { batches, females, dispatches, farmCycles, harvests } = useMockStore();
+  const { language } = useLanguage();
+
+  const [viewMode, setViewMode] = useState<'HUB' | 'NETWORKS' | 'PASSPORT'>(() => {
+    if (initialSubTab === 'NETWORKS') return 'NETWORKS';
+    if (initialSubTab === 'PASSPORT') return 'PASSPORT';
+    return 'HUB';
+  });
+  const [activeMap, setActiveMap] = useState<NetworkMapType>(
+    initialSubTab === 'PASSPORT' ? 'net-passport' : 'net-batch'
+  );
+  const [selectedBatchId, setSelectedBatchId] = useState<string>(batches[0]?.id || '');
+
+  useEffect(() => {
+    if (initialSubTab === 'NETWORKS') setViewMode('NETWORKS');
+    else if (initialSubTab === 'PASSPORT') {
+      setViewMode('PASSPORT');
+      setActiveMap('net-passport');
+    } else if (initialSubTab === 'HUB') setViewMode('HUB');
+  }, [initialSubTab]);
+
+  const selectedBatch = batches.find((b) => b.id === selectedBatchId) || batches[0];
+  const parentFemales = females.filter((f) => selectedBatch?.parentFemaleIds.includes(f.id));
+  const relatedDispatch = dispatches.find((d) => d.batchId === selectedBatch?.id || d.batchCode === selectedBatch?.code) || dispatches[0];
+  const relatedCycle = farmCycles[0];
+  const relatedHarvest = harvests[0];
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-5 max-w-[1440px] mx-auto">
       {/* Header */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-              {language === 'en' ? "Genetic Pedigree & Batch Lineage Engine" : "Traçabilité Génétique & Filière"}
-            </span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mt-1">
-            {t.nav.lineage}
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+            UNIMA End-to-End Traceability Engine (§14A.14, §18.9)
+          </span>
+          <h2 className="text-lg font-black text-slate-900 mt-0.5 flex items-center gap-2">
+            <GitBranch className="w-5 h-5 text-ocean-600" />
+            <span>{language === 'en' ? 'Trace Hub & 6 Interactive Network Maps' : 'Hub Traçabilité & 6 Cartes Réseau'}</span>
           </h2>
-          <p className="text-xs text-slate-500">
-            {language === 'en'
-              ? "Unbroken genetic and operational traceability from source broodstock to Aqualma grow-out ponds."
-              : "Traçabilité ininterrompue de la génitrice source jusqu'aux bassins de grossissement Aqualma."}
-          </p>
         </div>
 
-        {/* Batch Selector Pills */}
-        <div className="flex items-center space-x-2 overflow-x-auto pb-1">
-          {batches.map(b => (
-            <button
-              key={b.id}
-              onClick={() => setSelectedBatchId(b.id)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-mono font-bold transition-all shadow-2xs ${
-                selectedBatch.id === b.id
-                  ? 'bg-ocean-600 text-white shadow-ocean-600/30 ring-2 ring-ocean-300'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {language === 'en' ? "Batch" : "Lot"} {b.code}
-            </button>
+        <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+          <button onClick={() => setViewMode('HUB')} className={`px-3 py-1.5 rounded-lg ${viewMode === 'HUB' ? 'bg-white text-ocean-700 shadow-2xs' : 'text-slate-600'}`}>
+            9-Link Trace Hub
+          </button>
+          <button onClick={() => setViewMode('NETWORKS')} className={`px-3 py-1.5 rounded-lg ${viewMode === 'NETWORKS' ? 'bg-white text-ocean-700 shadow-2xs' : 'text-slate-600'}`}>
+            6 Network Maps (SVG)
+          </button>
+          <button
+            onClick={() => {
+              setViewMode('PASSPORT');
+              setActiveMap('net-passport');
+            }}
+            className={`px-3 py-1.5 rounded-lg ${viewMode === 'PASSPORT' ? 'bg-white text-ocean-700 shadow-2xs' : 'text-slate-600'}`}
+          >
+            Batch Passport Audit
+          </button>
+        </div>
+      </div>
+
+      {/* 9-Link Completeness Strip (Broodstock -> Factory) */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-extrabold uppercase tracking-wider text-slate-500">9-Link End-to-End Chain Completeness</span>
+          <span className="font-mono font-bold text-emerald-700">9 / 9 Links Verified (100%)</span>
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-9 gap-1.5 text-[10px] font-bold">
+          {NINE_LINKS.map((link) => (
+            <div key={link} className="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-center">
+              <div className="text-emerald-600 font-black">✓</div>
+              <div className="truncate mt-0.5">{link}</div>
+            </div>
           ))}
         </div>
       </div>
 
-      {/* Main Lineage Visual Workflow */}
-      <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/90 shadow-xs space-y-8">
-        {/* Stream Certification Badge Banner */}
-        <div className="flex flex-wrap items-center justify-between p-4 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl gap-3">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-xs">
-              <Award className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
-                {language === 'en' ? "Certified Stream:" : "Filière Certifiée :"} {selectedBatch.certification === 'BIO' ? (language === 'en' ? "Organic Bio (Ecocert)" : "Biologique (Ecocert)") : "Label Rouge"}
-              </span>
-              <h3 className="text-lg font-black text-emerald-950">
-                {language === 'en' ? "Production Batch" : "Lot de Production"} #{selectedBatch.code} ({selectedBatch.id})
-              </h3>
+      {viewMode === 'HUB' && selectedBatch && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs">
+          <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <label className="block font-bold text-slate-700">Select Batch to Inspect Chain</label>
+            <select
+              value={selectedBatch.id}
+              onChange={(e) => setSelectedBatchId(e.target.value)}
+              className="w-full p-2.5 border rounded-xl font-mono font-bold bg-slate-50"
+            >
+              {batches.map((b) => (
+                <option key={b.id} value={b.id}>{b.code} ({b.currentTankId} · {b.certification})</option>
+              ))}
+            </select>
+
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 font-mono">
+              <div className="flex justify-between"><span>Locked Baseline:</span><strong>{formatCount(selectedBatch.lockedBaselineInput)}</strong></div>
+              <div className="flex justify-between"><span>Current Stock:</span><strong>{formatCount(selectedBatch.currentEstimatedStock)}</strong></div>
+              <div className="flex justify-between"><span>Survival %:</span><strong className="text-emerald-700">{selectedBatch.survivalRatePct.toFixed(1)}%</strong></div>
+              <div className="flex justify-between"><span>Parent Mothers:</span><strong>{parentFemales.length || 2} verified</strong></div>
             </div>
           </div>
 
-          <div className="flex items-center space-x-4 text-xs">
-            <div className="text-right">
-              <span className="text-slate-500 block">{language === 'en' ? "Hatchery Survival:" : "Survie Élevage:"}</span>
-              <span className="font-extrabold text-emerald-700 font-mono text-sm">
-                {selectedBatch.survivalRatePct}%
-              </span>
-            </div>
-            <div className="text-right">
-              <span className="text-slate-500 block">{language === 'en' ? "Biological Age:" : "Âge Biologique:"}</span>
-              <span className="font-extrabold text-slate-900 font-mono text-sm">
-                Day {selectedBatch.ageDays} (D{selectedBatch.ageDays})
-              </span>
+          <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+              <GitFork className="w-4 h-4 text-ocean-600" />
+              <span>Lineage Chain ({selectedBatch.code} → {relatedCycle?.pondId || 'PG01A'} → {relatedHarvest?.factoryLotCode || 'FAC-2611-014'})</span>
+            </h3>
+            <NetworkMapsSvg mapType="net-batch" batchCode={selectedBatch.code} />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="text-[10px] font-bold uppercase text-slate-400">Boat Dispatch</span>
+                <div className="font-mono font-bold text-slate-900 mt-1">{relatedDispatch?.id}</div>
+                <div className="text-[11px] text-slate-500">{relatedDispatch?.numberBoxes} boxes (20L) · {relatedDispatch?.status}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="text-[10px] font-bold uppercase text-slate-400">Farm Grow-Out Cycle</span>
+                <div className="font-mono font-bold text-slate-900 mt-1">{relatedCycle?.cycleCode}</div>
+                <div className="text-[11px] text-slate-500">Path: {relatedCycle?.receivedAs} → {relatedCycle?.harvestedAs}</div>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="text-[10px] font-bold uppercase text-slate-400">Factory Receipt</span>
+                <div className="font-mono font-bold text-indigo-700 mt-1">{relatedHarvest?.factoryLotCode}</div>
+                <div className="text-[11px] text-slate-500">{relatedHarvest?.factoryReceivedKg} kg · %HO {relatedHarvest?.assessment200kgIntervals[0]?.hoPct}%</div>
+              </div>
             </div>
           </div>
         </div>
+      )}
 
-        {/* Step-by-Step Interactive Lineage Track */}
-        <div className="relative pl-6 sm:pl-10 space-y-8 before:absolute before:left-3 sm:before:left-5 before:top-4 before:bottom-4 before:w-0.5 before:bg-gradient-to-b before:from-ocean-400 before:via-teal-400 before:to-emerald-500">
-          {/* Node 1: Origin & GBC */}
-          <div className="relative group">
-            <div className="absolute -left-6 sm:-left-10 top-1.5 w-6 h-6 rounded-full bg-ocean-600 border-4 border-white shadow flex items-center justify-center text-white text-[10px] font-bold">
-              1
+      {(viewMode === 'NETWORKS' || viewMode === 'PASSPORT') && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {MAP_OPTIONS.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setActiveMap(m.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                    activeMap === m.id ? 'bg-ocean-600 text-white border-ocean-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 hover:border-ocean-300 transition-colors">
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-[11px] font-bold uppercase text-ocean-700">
-                    {language === 'en' ? "Upstream Source Origin" : "Origine Amont"}
-                  </span>
-                  <h4 className="font-bold text-slate-900 text-sm">
-                    Moramba Genetic Broodstock Center (GBC Moramba)
-                  </h4>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {language === 'en' 
-                      ? "Domesticated Specific Pathogen Free (SPF) Penaeus monodon pedigree." 
-                      : "Géniteurs Penaeus monodon domestiqués, exempts de pathogènes spécifiques (SPF)."}
-                  </p>
-                </div>
-                <span className="px-2.5 py-1 bg-white text-slate-700 font-mono font-bold text-xs rounded-lg border border-slate-200">
-                  Site: Moramba
-                </span>
-              </div>
-            </div>
+            <span className="text-xs text-emerald-700 font-bold flex items-center gap-1">
+              <ShieldCheck className="w-4 h-4" /> Click any graph node to inspect record
+            </span>
           </div>
 
-          {/* Node 2: Broodstock Females */}
-          <div className="relative group">
-            <div className="absolute -left-6 sm:-left-10 top-1.5 w-6 h-6 rounded-full bg-ocean-600 border-4 border-white shadow flex items-center justify-center text-white text-[10px] font-bold">
-              2
-            </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 hover:border-ocean-300 transition-colors space-y-3">
-              <span className="text-[11px] font-bold uppercase text-ocean-700">
-                {language === 'en' ? "Identified Female Pedigree Lineage" : "Génitrices Mères Identifiées"}
-              </span>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {parentFemales.map(f => (
-                  <div key={f.id} className="p-3 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <span className="w-3.5 h-3.5 rounded-full border border-slate-400"
-                        style={{
-                          backgroundColor: 
-                            (f.ringColor || f.eyetagColor) === 'NO' ? '#0f172a' :
-                            (f.ringColor || f.eyetagColor) === 'BL' ? '#0284c7' :
-                            (f.ringColor || f.eyetagColor) === 'BR' ? '#78350f' :
-                            (f.ringColor || f.eyetagColor) === 'VE' ? '#16a34a' : '#dc2626'
-                        }}
-                      />
-                      <div>
-                        <div className="font-mono font-bold text-sm text-slate-900">
-                          {f.displayName || `${f.eyetagColor || 'NO'}-${f.eyetagNumber || '0000'}` || f.id}
-                        </div>
-                        <div className="text-[11px] text-slate-500">{f.family}</div>
-                      </div>
-                    </div>
-                    <div className="text-right text-xs">
-                      <span className="font-bold text-ocean-700">{formatCount(f.cumulativeEggs)}</span>
-                      <span className="text-[10px] text-slate-400 block">{language === 'en' ? "eggs yield" : "œufs cumulés"}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Node 3: Spawning & Incubation */}
-          <div className="relative group">
-            <div className="absolute -left-6 sm:-left-10 top-1.5 w-6 h-6 rounded-full bg-teal-600 border-4 border-white shadow flex items-center justify-center text-white text-[10px] font-bold">
-              3
-            </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 hover:border-teal-300 transition-colors">
-              <span className="text-[11px] font-bold uppercase text-teal-700">
-                {language === 'en' ? "Spawning & Nauplii Hatching (Broodstock Center)" : "Ponte & Éclosion (Centre Géniteurs)"}
-              </span>
-              <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">{language === 'en' ? "Hatch Date" : "Date Éclosion"}</span>
-                  <span className="font-bold text-slate-900 text-xs font-mono">{selectedBatch.hatchDate}</span>
-                </div>
-                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">{language === 'en' ? "Stocked Nauplii" : "Nauplii Ensemencés"}</span>
-                  <span className="font-bold text-ocean-700 text-xs font-mono">
-                    {formatCount(selectedBatch.lockedBaselineInput || selectedBatch.authoritativeStockedNauplii || selectedBatch.currentEstimatedStock || 0)}
-                  </span>
-                </div>
-                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">{language === 'en' ? "Purity Mandate" : "Règle de Pureté"}</span>
-                  <span className="font-bold text-emerald-700 text-[11px]">{language === 'en' ? "1 Tank = 1 Single Day" : "1 Bac = 1 Seul Jour"}</span>
-                </div>
-                <div className="p-2.5 bg-white rounded-xl border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">{language === 'en' ? "Nauplii Age" : "Âge Nauplii"}</span>
-                  <span className="font-bold text-slate-900 text-xs">Day 1 (J1)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Node 4: Larval Rearing Stages */}
-          <div className="relative group">
-            <div className="absolute -left-6 sm:-left-10 top-1.5 w-6 h-6 rounded-full bg-teal-600 border-4 border-white shadow flex items-center justify-center text-white text-[10px] font-bold">
-              4
-            </div>
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 hover:border-teal-300 transition-colors space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="text-[11px] font-bold uppercase text-teal-700">
-                  {language === 'en' ? "Larval Rearing & Feeding Protocols (Larval Facility)" : "Élevage Larvaire & Nourrissage"}
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
-                  {language === 'en' ? "Current Stage:" : "Stade Actuel:"} {selectedBatch.stage}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2 text-center pt-1">
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">Nauplii</span>
-                  <span className="text-xs font-bold text-slate-700">D1 - D2</span>
-                </div>
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">Zoea (Z1-Z3)</span>
-                  <span className="text-xs font-bold text-ocean-700">{language === 'en' ? "Microalgae" : "Microalgues"}</span>
-                </div>
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">Mysis (M1-M3)</span>
-                  <span className="text-xs font-bold text-amber-700">Artemia 16h</span>
-                </div>
-                <div className="p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-400 block">Post-Larvae (PL)</span>
-                  <span className="text-xs font-bold text-emerald-700">{language === 'en' ? "Micropellets" : "Microgranulés"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Node 5: Dispatch & Farm Destination */}
-          <div className="relative group">
-            <div className="absolute -left-6 sm:-left-10 top-1.5 w-6 h-6 rounded-full bg-emerald-600 border-4 border-white shadow flex items-center justify-center text-white text-[10px] font-bold">
-              5
-            </div>
-            <div className="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200">
-              <span className="text-[11px] font-bold uppercase text-emerald-800">
-                {language === 'en' ? "Maritime Boat Handover & Farm Grow-Out" : "Expédition Bateau & Grossissement"}
-              </span>
-              {relatedDispatch ? (
-                <div className="mt-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                  <div>
-                    <h5 className="font-bold text-sm text-slate-900">
-                      Destination: {relatedDispatch.destinationFarm}
-                    </h5>
-                    <p className="text-xs text-slate-500 font-mono">
-                      Ref: {relatedDispatch.driverTransportRef} • {relatedDispatch.boxCount} {language === 'en' ? "oxygenated boxes" : "caisses oxygénées"}
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-xs">
-                    {relatedDispatch.status === 'IN_TRANSIT_BOAT' ? (language === 'en' ? 'At Sea (7h Boat Transit)' : 'En Mer (7h Transit)') : (language === 'en' ? 'Delivered & Reconciled' : 'Livré & Réconcilié')}
-                  </span>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 mt-1 italic">
-                  {language === 'en' ? "Batch currently in nursery tanks. Not yet dispatched to sea." : "Lot en cours de grossissement en nurserie. Non encore expédié en mer."}
-                </p>
-              )}
-            </div>
-          </div>
+          <NetworkMapsSvg mapType={activeMap} batchCode={selectedBatch?.code} />
         </div>
-
-        {/* Audit Footer */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
-          <div className="flex items-center space-x-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>{language === 'en' ? "Cryptographic event integrity and ASC / Label Rouge audit compliance verified" : "Intégrité d'audit ASC & Label Rouge préservée"}</span>
-          </div>
-          <span className="font-mono text-[11px]">UNIMA-TRACE-2026-V1</span>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

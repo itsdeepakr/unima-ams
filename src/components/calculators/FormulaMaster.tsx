@@ -89,8 +89,8 @@ export const FORMULA_CATALOG: AquacultureFormula[] = [
   {
     id: 'form-squid-ration',
     category: 'BROODSTOCK',
-    name: 'Fresh Food Ration Calculation (%TN)',
-    nameFr: 'Ration Alimentaire Fraîche (%TN Biomasse)',
+    name: '[Phase 2 / Reference] Fresh Food Ration (%TN)',
+    nameFr: '[Phase 2 / Référence] Ration Alimentaire (%TN)',
     formulaLatex: 'R_{feed} = B_{total} \\cdot \\left(\\frac{\\%TN}{100}\\right) \\cdot M_{leftover}',
     formulaCode: 'Ration_kg = Total_Biomass_kg * (%TN / 100) * Leftover_Multiplier',
     variables: [

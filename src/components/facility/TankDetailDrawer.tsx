@@ -325,7 +325,7 @@ export const TankDetailDrawer: React.FC<Props> = ({ tank, onClose }) => {
                             {f.quantity} {f.unit}
                           </span>
                           <span className="block text-[11px] text-slate-400">
-                            {language === 'en' ? "Leftover:" : "Restes:"} {f.leftoverObservation || 'None'}
+                            {f.operator} • {f.syncStatus}
                           </span>
                         </div>
                       </div>

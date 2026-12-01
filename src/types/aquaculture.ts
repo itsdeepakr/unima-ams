@@ -1,46 +1,92 @@
 // UNIMA Madagascar Aquaculture Management System (AMS)
-// Domain Types & Data Contracts synthesized from UNIMA Field Excel & FRD v1.0
-// Fully aligned with Quality Operational Workflows and Label Rouge / Organic standards
+// Domain Types & Data Contracts synthesized from UNIMA Field Excel & Consolidated Nov 28-30 FRD
+// Fully aligned with Quality Operational Workflows, Mahajamba Farm, Tablet Sync & Traceability standards
 
 export type WaterSystemType = 'OPEN_FLOW' | 'RAS';
 export type TankStatus = 'ACTIVE' | 'DRY_OUT' | 'CLEANING' | 'MAINTENANCE' | 'CLOSED';
 
-export type BiologicalStage = 
+export type LocationId = 'MIFOKO' | 'MAHAJAMBA';
+export type DepartmentId = 'BROODSTOCK' | 'LARVAE' | 'FARM' | 'OPERATIONS';
+export type GeofenceMode = 'Off' | 'Warn' | 'Enforce';
+
+export type BiologicalStage =
   | 'BROODSTOCK_PREP'    // Préparation / Acclimatation (P_1.1, P_1.2)
-  | 'MATURATION'         // Maturation (BM_1.1..1.5)
-  | 'SPAWNING'           // Ponte individuelle (SP_01..18)
-  | 'INCUBATION'         // Incubation œufs
-  | 'NAUPLII'            // Nauplii (Nii, J1-J2)
+  | 'MATURATION'         // Maturation (BM_1.1..2.8)
+  | 'SPAWNING'           // Ponte individuelle (ST_01..40)
+  | 'INCUBATION'         // Incubation œufs (HT_01..40)
+  | 'NAUPLII'            // Nauplii (NT_01..40, T1..T4, J1-J2)
   | 'ZOEA_1' | 'ZOEA_2' | 'ZOEA_3' // Zoea (Z1-Z3)
   | 'MYSIS_1' | 'MYSIS_2' | 'MYSIS_3' // Mysis (M1-M3)
-  | 'PL_1_6'             // Post-Larves 1 à 6 (PL1-PL6)
-  | 'NURSERY'            // Nurserie (NUR)
-  | 'DISPATCHED';        // Expédié AQUALMA
+  | 'PL_1_6'             // Post-Larves 1 à 6+ (EL_01..24)
+  | 'NURSERY'            // Nurserie (NU_01..08)
+  | 'DISPATCHED';        // Expédié Mahajamba / AQUALMA
 
 export type CertificationStream = 'BIO' | 'LABEL_ROUGE' | 'CONVENTIONAL';
 
-// Standardized Animal Welfare Clinical Observation Codes from UNIMA Excel
-export type AnimalWelfareCode = 'N_br' | 'N_pa' | 'N_q' | 'C_pa' | 'Rc' | 'Mo';
+// Standardized Animal Welfare Clinical Observation Codes from UNIMA Excel + Nov 28 FRD
+export type AnimalWelfareCode = 'N_br' | 'N_pa' | 'N_q' | 'C_pa' | 'Rc' | 'Mo' | 'Bg';
 
-export const ANIMAL_WELFARE_CATALOG: Record<AnimalWelfareCode, { code: AnimalWelfareCode; labelFr: string; labelEn: string; severity: 'LOW' | 'MEDIUM' | 'HIGH' }> = {
+export const ANIMAL_WELFARE_CATALOG: Record<
+  AnimalWelfareCode,
+  { code: AnimalWelfareCode; labelFr: string; labelEn: string; severity: 'LOW' | 'MEDIUM' | 'HIGH' }
+> = {
   N_br: { code: 'N_br', labelFr: 'Nécrose branchie', labelEn: 'Gill necrosis', severity: 'HIGH' },
   N_pa: { code: 'N_pa', labelFr: 'Nécrose patte', labelEn: 'Leg necrosis', severity: 'MEDIUM' },
   N_q: { code: 'N_q', labelFr: 'Nécrose queue', labelEn: 'Tail necrosis', severity: 'HIGH' },
   C_pa: { code: 'C_pa', labelFr: 'Pattes cassées', labelEn: 'Broken walking legs', severity: 'LOW' },
   Rc: { code: 'Rc', labelFr: 'Rostre cassé', labelEn: 'Broken rostrum', severity: 'LOW' },
   Mo: { code: 'Mo', labelFr: 'Molle (Exosquelette)', labelEn: 'Soft shell', severity: 'MEDIUM' },
+  Bg: { code: 'Bg', labelFr: 'Branchies noires / encrassées', labelEn: 'Black / Fouled gills', severity: 'HIGH' },
 };
 
-// Eyestalk Ring Color Codes
-export type EyestalkRingColor = 'NO' | 'BL' | 'BR' | 'VE' | 'RO';
+// Eyestalk Ring Color Codes (Master data configurable, supports legacy uppercase & 2-char FRD codes)
+export type EyestalkRingColor = 'NO' | 'BL' | 'BR' | 'VE' | 'RO' | 'JA' | 'No' | 'Ro' | 'Ja' | 'Bl' | 'Ve' | 'Br';
+
+// Mandatory Temporal & Device Audit Fields (FRD §2.2, §18.7)
+export interface TemporalAuditFields {
+  businessDate?: string;       // Operational/shift date YYYY-MM-DD (separate from clock timestamp)
+  recordedAt?: string;         // Device ISO timestamp
+  syncedAt?: string;           // Server UTC ISO timestamp
+  deviceId?: string;           // e.g. BS-01, LV-02, FM-01, WEB
+  editedAt?: string;           // Set if edited within 1-hour window
+  editReason?: string;
+  editedBy?: string;
+  photoAttached?: boolean;
+  photoLabel?: string;
+}
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+export interface GeofenceConfig {
+  mode: GeofenceMode;
+  radiusMeters: number;        // 10m circle hatchery / 15m pond polygon buffer
+  minAccuracyMeters: number;   // Default ±8m GPS accuracy gate
+  latitude: number;
+  longitude: number;
+}
+
+export interface SiteLocation {
+  id: LocationId;
+  code: string;
+  nameEn: string;
+  nameFr: string;
+  geofence: GeofenceConfig;
+}
 
 export interface Tank {
-  id: string;             // e.g. "BM_1.1", "P_1.1", "EL_12", "NUR_01"
+  id: string;             // e.g. "BM_1.1", "P_1.1", "EL_12", "NU_01"
   name: string;
   shortCode: string;
   siteId: 'BROODSTOCK_FACILITY' | 'LARVAL_FACILITY';
+  locationId?: LocationId;
+  departmentId?: DepartmentId;
+  greenhouse?: string;    // e.g. "STORAGE", "MATURATION_1", "MATURATION_2", "GH1".."GH4", "NURSERY", "ARTEMIA_GH1", "ARTEMIA_GH2", "ALGAE"
   areaId: 'PREPARATION' | 'MATURATION' | 'SPAWNING' | 'INCUBATION' | 'LARVAL' | 'NURSERY' | 'ALGAE' | 'ARTEMIA';
   volumeM3: number;
+  surfaceAreaM2?: number; // For kg/m² stocking density in storage/maturation
   waterSystem: WaterSystemType;
   status: TankStatus;
   currentStage: BiologicalStage;
@@ -55,6 +101,8 @@ export interface Tank {
   alertType?: 'DO_CRITICAL' | 'PH_WARNING' | 'TEMP_SPIKE' | 'OVERDUE_FEED' | 'PATHOGEN_WARNING';
   isChlorinated?: boolean;
   chlorinationReason?: string;
+  coordinates?: LatLng;
+  snakeOrder?: number;
 }
 
 // Individual Broodstock Shrimp (Males & Females)
@@ -66,6 +114,8 @@ export interface BroodstockIndividual {
   ageDays?: number;            // Days
   eyetagColor?: EyestalkRingColor; // For females
   eyetagNumber?: string;       // "0001"
+  isUntagged?: boolean;        // True when in Lost-Tag Pool
+  inferredOriginTag?: string;  // Possible previous tag matched by weight/family
   batchCode: string;           // "2027_01"
   receptionDate: string;
   storeroomId: string;         // Mandatory link to storeroom
@@ -76,13 +126,18 @@ export interface BroodstockIndividual {
   gonadStage?: 1 | 2 | 3 | 4;  // Females
   isAblated?: boolean;         // Ligature
   ablationDate?: string;
+  ablationOperator?: string;
+  healthCertRef?: string;
   welfareObservations: AnimalWelfareCode[];
   lastMoltDate?: string;
   moltCount: number;
   spawningCount: number;
   cumulativeEggs: number;
   certification: CertificationStream;
-  status: 'ACTIVE' | 'SPAWNING' | 'RESTING' | 'CULLED';
+  status: 'ACTIVE' | 'SPAWNING' | 'RESTING' | 'CULLED' | 'MORTALITY';
+  discardReason?: string;
+  discardedAt?: string;
+  discardedBy?: string;
   comments?: string;
   // Backward compatibility convenience fields
   ringColor?: EyestalkRingColor;
@@ -93,78 +148,91 @@ export interface BroodstockIndividual {
   originSource?: string;
 }
 
-// Backward compatibility alias
 export type BroodstockFemale = BroodstockIndividual;
 
 // Maturation Daily Tank Summary & Gonad Distribution
-export interface MaturationDailyRecord {
+export interface MaturationDailyRecord extends TemporalAuditFields {
   id: string;
   tankId: string;              // e.g. "BM_1.1"
   date: string;
   batchCode: string;           // "2026_02"
-  broodstockOrigin: 'RW' | 'DOMESTIC'; // RW = Real Wild
+  broodstockOrigin: 'RW' | 'DOMESTIC';
   maleCount: number;
   maleAvgWeightGrams: number;
   femaleCount: number;
   femaleAvgWeightGrams: number;
-  totalShrimp: number;         // Calculated sum
-  survivalMalePct: number;     // Calculated
-  survivalFemalePct: number;   // Calculated
-  totalWeightKg: number;       // Calculated sum
-  chargeKgPerM3: number;       // Biomass density
-  tnPercent: number;           // % Taux de Nourrissage (Feeding rate % of biomass)
-  squidRationKg: number;       // Fresh calamar daily ration
+  totalShrimp: number;
+  survivalMalePct: number;
+  survivalFemalePct: number;
+  totalWeightKg: number;
+  chargeKgPerM3: number;
+  chargeKgPerM2?: number;
+  tnPercent: number;           // Legacy/derived telemetry only (no auto-ration in Phase 1)
+  squidRationKg: number;       // Derived from actual Phase 1 FEFO feedings
   expectedNauplii: number;
   spawningFemalesCount: number;
   totalNaupliiProduced: number;
-  photoperiod: string;         // "14h Light / 10h Dark, 450nm"
+  photoperiod: string;
   waterTemperatureC: number;
   incomeWaterTemperatureC: number;
   doPercentSat: number;
   doMgL: number;
   salinityPsu: number;
-  waterSystem: WaterSystemType; // RAS / OFR
-  // Gonad Staging Distribution (per tank)
+  ph?: number;
+  waterSystem: WaterSystemType;
   stage1Count: number;
   stage2Count: number;
   stage3Count: number;
   stage4Count: number;
-  // Microbiology per tank
-  nbGreenColonies: number;     // Vibrio screen
+  nbGreenColonies: number;
   nbYellowColonies: number;
-  ratioYellowGreen: number;    // Calculated Y/G ratio
-  activities: string[];        // "Cleaning walls, vacuuming"
+  ratioYellowGreen: number;
+  activities: string[];
+  mortalityMales?: number;
+  mortalityFemales?: number;
+  moltsObserved?: number;
+  spermatophoreLost?: number;
 }
 
+// 4 FRD Nii Outcomes (§9.5) + Tub Chain ST -> HT -> NT -> Container
+export type NiiProductionOutcome = 'SPAWNED_NII' | 'SPAWNED_NO_NII' | 'NOT_SPAWNED' | 'ABSORBED' | 'PENDING';
+
 // 3-Day Sequential Spawning & Nauplii (Nii) Production Ledger
-export interface SpawningRecord {
+export interface SpawningRecord extends TemporalAuditFields {
   id: string;
-  dateOfSelection: string;     // Day 0 (~19:00)
-  dateOfHarvest: string;       // Day 1 (~05:00)
-  dateOfShipment: string;      // Day 2 (Shipment to Larval Wing, age J1)
-  maturationTankId: string;    // e.g. "BM_1.4"
-  femaleId: string;            // e.g. "F_SG26.01_N_0087"
-  spawningTankId: string;      // e.g. "SP_18"
-  femaleWeightGrams: number;   // Updated female weight
-  hourOfSpawn: string;         // e.g. "22:30:00"
-  typeOfSpawn: 'PT' | 'PP' | 'NP' | 'PENDING'; // PT=Total, PP=Partial, NP=None
-  selectionRecurrence: number; // Starting at 0, +1 per selection
-  lifetimeSpawnsCount: number; // Starting at 0, +1 per spawn
-  eggsHarvestedCount: number;  // e.g. 560,000
-  naupliiEstimatedCount: number; // e.g. 450,000
-  fertilityRatePct: number;    // Calculated: (Nauplii est / Eggs) * 100
-  naupliiCollectedCount: number; // e.g. 428,500
-  hatchingRatePct: number;     // Calculated: (Collected / Est) * 100
+  dateOfSelection: string;
+  dateOfHarvest: string;
+  dateOfShipment: string;
+  maturationTankId: string;
+  femaleId: string;
+  spawningTankId: string;      // ST_01..40
+  hatchingTubId?: string;      // HT_01..40 (matched number to ST)
+  niiTubId?: string;           // NT_01..40
+  containerId?: 'T1' | 'T2' | 'T3' | 'T4';
+  containerBatchRef?: string;  // YYYY_MM_DD/N/Tx
+  femaleWeightGrams: number;
+  hourOfSpawn: string;
+  typeOfSpawn: 'PT' | 'PP' | 'NP' | 'PENDING';
+  niiOutcome?: NiiProductionOutcome;
+  pickupCount?: number;
+  spawnCount?: number;
+  selectionRecurrence: number;
+  lifetimeSpawnsCount: number;
+  eggsHarvestedCount: number;
+  naupliiEstimatedCount: number;
+  fertilityRatePct: number;
+  naupliiCollectedCount: number;
+  hatchingRatePct: number;
   naupliiTransferredCount: number;
-  destinationLarvalTankId: string; // e.g. "EL_12"
-  quality: CertificationStream; // BIO, LABEL_ROUGE, CONVENTIONAL
-  ageAtShipment: string;       // "J1" (1 day old)
+  destinationLarvalTankId: string;
+  quality: CertificationStream;
+  ageAtShipment: string;
   biologicalStage: 'Nii';
-  returnTankId: string;        // Locked origin tank (e.g. "BM_1.4")
+  gutFullness?: 0 | 1 | 2 | 3 | 4;
+  returnTankId: string;
   operator: string;
   notes?: string;
   syncStatus: 'SYNCED' | 'QUEUED_OFFLINE';
-  // Backward compatibility fields
   outcome?: 'TOTAL_SPAWN' | 'PARTIAL_SPAWN' | 'NO_SPAWN' | 'PENDING';
   postSpawnWeightGrams?: number;
   eggsCollectedEstimate?: number;
@@ -173,157 +241,223 @@ export interface SpawningRecord {
   originalMaturationTankId?: string;
 }
 
-// Backward compatibility alias for SpawningOutcome
 export type SpawningOutcome = 'TOTAL_SPAWN' | 'PARTIAL_SPAWN' | 'NO_SPAWN' | 'PENDING';
 
-// Larval Inception / Reception Record (Survival Baseline Lock)
-export interface LarvalReceptionRecord {
+export interface NaupliiContainer {
+  id: 'T1' | 'T2' | 'T3' | 'T4';
+  batchRef: string;            // e.g. "2026_11_26/N/T1"
+  sourceNiiTubs: string[];     // e.g. ["NT_03", "NT_07"]
+  motherFemaleIds: string[];
+  families: string[];
+  quality: CertificationStream;
+  totalNauplii: number;
+  remainingNauplii: number;
+  collectedDate: string;
+  status: 'FILLING' | 'READY_FOR_LARVAE' | 'DISPATCHED';
+}
+
+export interface BatchCorrectionRequest {
+  id: string;
+  receptionId: string;
+  batchCode: string;
+  tankId: string;
+  previousValue: number;
+  requestedValue: number;
+  reason: string;
+  requestedBy: string;
+  requestedAt: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewedBy?: string;
+  reviewedAt?: string;
+}
+
+export interface LarvalReceptionRecord extends TemporalAuditFields {
   id: string;
   date: string;
   sourceSpawningRecordId?: string;
-  sourceTankId: string;        // e.g. "BM_1.4" or Hatchery Spawning
-  destinationTankId: string;   // e.g. "EL_12"
-  naupliiSentCount: number;    // Raw count from BS, non-editable
-  ageDays: number;             // Usually J1
+  sourceContainerId?: 'T1' | 'T2' | 'T3' | 'T4';
+  sourceContainerRef?: string; // YYYY_MM_DD/N/Tx
+  sourceTankId: string;
+  destinationTankId: string;
+  splitSuffix?: string;        // "-S1", "-S2" when splitting 1 container over multiple EL tanks
+  naupliiSentCount: number;
+  ageDays: number;
   productionStage: 'Nii' | 'Larvaire' | 'Nurserie';
   stade: 'Z1' | 'Nii';
-  quality: CertificationStream;// BIO, LABEL_ROUGE, CONVENTIONAL
-  traceabilityCode: string;    // Auto-generated: YYYY_MM/QUALITY/XXXX (e.g. 2026_02/BIO/0002)
-  totalMalformationPct: number;// Sum of malformations
+  quality: CertificationStream;
+  traceabilityCode: string;    // YYYY_MM/QUALITY/XXXX(-S1)
+  totalMalformationPct: number;
   malformationTypes: {
     typeName: string;
     percentage: number;
   }[];
-  // System Safeguard: Editable only once, then cryptographically locked as survival baseline!
-  lockedBaselineNaupliiInput: number; 
+  lockedBaselineNaupliiInput: number;
   isBaselineLocked: boolean;
   observations?: string;
   receivedBy: string;
 }
 
-// Production Batch Model
 export interface ProductionBatch {
-  id: string;                  // e.g. "BATCH-2026_02-BIO-0002"
-  code: string;                // "2026_02/BIO/0002"
-  isGroupment?: boolean;       // Set true if created by Regroupement
-  groupmentCode?: string;      // "YYYY_MM/QUALITY/G/XXXX"
+  id: string;
+  code: string;
+  isGroupment?: boolean;
+  isSplit?: boolean;
+  parentBatchCode?: string;
+  groupmentCode?: string;
+  sourceContainerRef?: string;
   parentFemaleIds: string[];
   parentTankIds: string[];
   stage: BiologicalStage;
-  currentStadeMajoritaire: string; // e.g. "Z1", "(M1)", "PL2"
+  currentStadeMajoritaire: string;
+  stageMix?: { stage: string; pct: number }[];
   siteId: 'BROODSTOCK_FACILITY' | 'LARVAL_FACILITY';
   currentTankId: string;
   hatchDate: string;
   ageDays: number;
-  lockedBaselineInput: number; // Sum of origin inputs
+  lockedBaselineInput: number;
   currentEstimatedStock: number;
   lastSampleMeanCount?: number;
-  survivalRatePct: number;     // (currentEstimatedStock / lockedBaselineInput) * 100
+  survivalRatePct: number;
   densityPerM3: number;
   certification: CertificationStream;
   createdAt: string;
-  // Backward compatibility alias
   authoritativeStockedNauplii?: number;
 }
 
-// Larval Rearing Daily Registration
-export interface LarvalDailyRecord {
+export interface LarvalStageMixEntry {
+  stage: string;               // Nii, Z1..Z3, M1..M3, PL1..PL25
+  pct: number;                 // Sum must equal 100
+  estimatedCount?: number;
+}
+
+export interface LarvalDailyRecord extends TemporalAuditFields {
   id: string;
-  tankId: string;              // e.g. "EL_12"
-  batchCode: string;           // "2026_02/BIO/0002"
+  tankId: string;
+  batchCode: string;
   date: string;
   time: string;
   quality: CertificationStream;
   productionStage: 'Nii' | 'Larvaire' | 'Nurserie';
   daysInTank: number;
-  stadeMajoritaire: string;    // e.g. "Z1", "Z2", "M1", "PL1"
-  lockedNbInput: number;       // Invariable baseline
-  nbEstimated: number;         // Current population estimate
-  survivalPct: number;         // Auto-calculated
-  densityPerLiter: number;     // Animals/L
-  // Volumetric Sample Triplet Breakdown
+  stadeMajoritaire: string;
+  stageMix?: LarvalStageMixEntry[]; // Observed % mix
+  lockedNbInput: number;
+  nbEstimated: number;
+  survivalPct: number;
+  densityPerLiter: number;
   sampleVolumeMl: number;
-  sampleActiveMotileCount: number; // AM
-  sampleMoribundWeakCount: number; // M
-  sampleDeadCount: number;         // F / Morts
-  // Digestive Tract Fullness
-  gutFullnessGrade: 0 | 1 | 2 | 3 | 4; // 0=Empty, 4=100% full
-  // Water & Environment
-  temperatureC: number;
+  sampleActiveMotileCount: number;
+  sampleMoribundWeakCount: number;
+  sampleDeadCount: number;
+  abnormalTypes?: string[];    // Weak, Dead, Malformed, Bolitas
+  gutFullnessGrade: 0 | 1 | 2 | 3 | 4;
+  temperatureC: number;        // Primary / latest temp
+  temp0630?: number;
+  temp1330?: number;
+  temp1830?: number;
   salinityPsu: number;
   ph: number;
   doPercentSat: number;
-  waterRenewalPct: number;     // 1% to 100% (e.g. 30%, 50%, 75%)
-  // Feed Distribution
-  algaeTargetCellsPerMl: number;   // e.g. 25 cells/mL
+  waterRenewalPct: number;
+  // Feed Distribution (Phase 1: Algae calc removed from larvae tank view, direct feed logs kept)
+  algaeTargetCellsPerMl: number;
   algaeLarvalTankCellsPerMl: number;
-  algaeBioreactorCellsPerMl: number; // e.g. 10^6
-  algaeLitersAdded: number;        // Calculated volume to add
+  algaeBioreactorCellsPerMl: number;
+  algaeLitersAdded: number;
   artemiaBrand: string;
   artemiaConeId: string;
   artemiaIncubationHours: 16 | 20 | 24;
   artemiaLitersAdded: number;
+  dryFeedLotCode?: string;
+  dryFeedGrams?: number;
   chemicalsApplied?: string;
-  // Microbiology
   microbioYellowColonies?: number;
   microbioGreenColonies?: number;
   observations?: string;
   technician: string;
 }
 
-// Transfer & Regroupment Record
-export interface TransferRecord {
+export interface TransferRecord extends TemporalAuditFields {
   id: string;
   date: string;
-  typeOfTransfer: 'Regroupement' | 'Mise en nurserie' | 'Transfert standard';
+  typeOfTransfer: 'Whole' | 'Split' | 'Regroupement' | 'Mise en nurserie' | 'Transfert standard';
   tankOfOrigin: string;
+  additionalOriginTanks?: string[];
   tankOfDestination: string;
+  additionalDestinationTanks?: { tankId: string; count: number; batchCode: string }[];
   productionStage: 'Larvaire' | 'Nurserie';
   stade: string;
   nbTransferred: number;
   closeOriginTank: boolean;
-  generatedGroupmentBatchCode?: string; // YYYY_MM/QUALITY/G/XXXX
+  qualityMixWarning?: string;
+  generatedGroupmentBatchCode?: string;
   summedBaselineInput?: number;
   observations?: string;
   operator: string;
 }
 
-// Maritime Expedition to AQUALMA Grow-out Farms
-export interface DispatchRecord {
-  id: string;                  // e.g. "EXP_2026_0088" or "DSP-2026-088"
+export interface DispatchTankLine {
+  sourceTankId: string;
+  batchCode: string;
+  boxColour: 'Red' | 'Black' | 'Blue' | 'Green' | 'Yellow' | 'White';
+  boxCount: number;
+  boxVolumeLiters: number;     // 20 L standard
+  nbHarvested: number;
+  nbShipped: number;
+  animalsPerBox: number;
+  animalsPerLiter: number;
+  closeTank: boolean;
+}
+
+export interface StickerPrintAudit {
+  id: string;
+  dispatchId: string;
+  batchCode: string;
+  template: 'FARM' | 'AUDITOR' | 'BUYER';
+  printedBy: string;
+  printedAt: string;
+  isReprintCopy: boolean;
+  sectionsIncluded: string[];
+}
+
+export interface DispatchRecord extends TemporalAuditFields {
+  id: string;                  // MIFOKO_2026_0042 (or legacy EXP_2026_0088)
   date: string;
-  site: string;                // "Hatchery Maritime Dock"
-  batchCode: string;           // "2026_02/BIO/0008"
-  sourceTankId: string;        // Nursery tank (e.g. "NUR_01")
-  closeTank: boolean;          // If YES, automatically close tank
-  stadeAtExpedition: string;   // e.g. "PL5", "PL6"
-  destinationFarm: 'AQUALMA_POND_A' | 'AQUALMA_POND_B' | 'BESALAMPY';
-  nbHarvested: number;         // Exact count for biological survival audit
-  nbShipped: number;           // Net shipped count (adjusted for security margin)
-  averageWeightMg: number;     // IN MILLIGRAMS (e.g. 8.5 mg)
-  // Cold Chain & Packing Chronometer
-  packingStartTime: string;    // hh:mm (e.g. "03:30")
-  packingEndTime: string;      // hh:mm (e.g. "05:00")
-  timeSpentPackingHours: number; // Calculated delta (e.g. 1.5h)
-  numberBoxes: number;         // Number of oxygenated transport boxes
-  boxCount: number;            // Alias
+  site: string;
+  batchCode: string;
+  sourceTankId: string;
+  tankLines?: DispatchTankLine[]; // Multi-tank & box-colour support
+  closeTank: boolean;
+  stadeAtExpedition: string;
+  destinationFarm: 'AQUALMA_POND_A' | 'AQUALMA_POND_B' | 'BESALAMPY' | 'MAHAJAMBA_NORD' | 'MAHAJAMBA_SUD';
+  destinationPondId?: string;
+  nbHarvested: number;
+  nbShipped: number;
+  averageWeightMg: number;
+  packingStartTime: string;
+  packingEndTime: string;
+  timeSpentPackingHours: number;
+  numberBoxes: number;
+  boxCount: number;
+  boxVolumeLiters?: number;    // 20L per FRD §13.2
   estimatedPlPerBox: number;
-  totalDispatchedPl: number;   // Alias for nbShipped
-  averageBoxTemperatureC: number; // e.g. 23.5°C
-  averageBoxPh: number;        // e.g. 8.05
-  packingDensityGPerL: number; // Must be < 10.0 g/L for Label Rouge
-  transportVehicleType: string;// "Fast Vessel UNIMA-NAV-03"
+  animalsPerLiter?: number;
+  totalDispatchedPl: number;
+  averageBoxTemperatureC: number;
+  averageBoxPh: number;
+  packingDensityGPerL: number;
+  transportVehicleType: string;
   driverTransportRef: string;
   transportDepartureDate?: string;
-  transportDepartureHour?: string; // hh:mm (e.g. "05:30")
-  totalTimePackingAndTransportHours?: number; // Chronometer towards 10h SLA
-  maxSlaDeadlineTime?: string;  // 10 hours from packing start
+  transportDepartureHour?: string;
+  boatArrivalTimestamp?: string;
+  totalTimePackingAndTransportHours?: number;
+  maxSlaDeadlineTime?: string;
   status: 'PACKED' | 'IN_TRANSIT_BOAT' | 'DELIVERED_PENDING_RECON' | 'ACCEPTED' | 'DISPUTED';
   farmReceivedPl?: number;
   disputeReason?: string;
   responsibleOperator?: string;
   observations?: string;
-  // Backward compatibility aliases
   batchId?: string;
   departureTime?: string;
   departureTimestamp?: string;
@@ -334,31 +468,136 @@ export interface DispatchRecord {
   doMgL?: number;
 }
 
-// Storeroom Inventory Item linked to Transactions
+// Operations: Storerooms, Lots, Goods Receipt, Stock Count & Aerators (FRD §14–§16)
+export type StoreroomId = 'COLD_ROOM' | 'DRY_STORE' | 'CHEMICAL_STORE' | 'LARVAE_STORE' | 'FARM_STORE';
+export type InventoryLotStatus = 'AVAILABLE' | 'QUARANTINE' | 'HOLD' | 'EXPIRED';
+
 export interface InventoryItem {
-  id: string;                  // e.g. "INV-CALAMAR", "INV-CYST-01"
-  code: string;                // e.g. "CLM", "ART", "FPK", "GEM", "SPI"
-  name: string;                // e.g. "Calamar Frais (Squid)", "Cystes Artemia Sep-Art"
-  category: 'FEED' | 'LIVE_FEED_INPUT' | 'CHEMICAL' | 'PROBIOTIC';
-  unit: string;                // "kg", "g", "L"
+  id: string;
+  code: string;
+  name: string;
+  category: 'FEED' | 'LIVE_FEED_INPUT' | 'CHEMICAL' | 'PROBIOTIC' | 'INTRANT';
+  storeroomId?: StoreroomId;
+  unit: string;
   availableQuantity: number;
   minThreshold: number;
   costPerUnit: number;
   currency: 'MGA' | 'EUR' | 'USD';
+  isAntibiotic?: boolean;      // Blocked in BIO ponds
   lots: InventoryLot[];
 }
 
 export interface InventoryLot {
-  lotCode: string;             // e.g. "2027/08", "LOT-ART-26A"
+  lotCode: string;
   supplier: string;
   receivedDate: string;
   expiryDate: string;
   initialQuantity: number;
   remainingQuantity: number;
   unit: string;
+  storeroomId?: StoreroomId;
+  status?: InventoryLotStatus; // FEFO skips QUARANTINE/HOLD/EXPIRED
+  quarantineReason?: string;
+  qrCodeRef?: string;
 }
 
-export interface WaterQualityReading {
+export interface GoodsReceiptRecord extends TemporalAuditFields {
+  id: string;
+  itemId: string;
+  itemName: string;
+  lotCode: string;
+  supplier: string;
+  storeroomId: StoreroomId;
+  quantityReceived: number;
+  unit: string;
+  expiryDate: string;
+  quarantinedOnArrival: boolean;
+  receivedBy: string;
+  qrLabelPrinted: boolean;
+}
+
+export interface StockCountRecord {
+  id: string;
+  date: string;
+  storeroomId: StoreroomId;
+  itemId: string;
+  lotCode: string;
+  systemQty: number;
+  countedQty: number;
+  varianceQty: number;
+  reason?: string;
+  countedBy: string;
+}
+
+export interface AeratorUnit {
+  id: string;
+  serialNumber: string;
+  model: string;
+  powerHp: number;
+  assignedPondId?: string;
+  positionLabel?: string;      // e.g. "North-East Bank", "Outlet Corner"
+  svgX?: number;               // Relative % inside pond SVG
+  svgY?: number;
+  status: 'RUNNING' | 'STANDBY' | 'MAINTENANCE' | 'STOREROOM';
+  runtimeHours: number;
+  lastServiceDate: string;
+}
+
+export interface AlgaeCultureReading {
+  id: string;
+  tankId: string;              // "AT-1" (Phase 1 scope)
+  date: string;
+  time: string;
+  species: string;             // e.g. "Chaetoceros / Thalassiosira"
+  cellsPerMl: number;          // Ready >= 1,000,000 cells/mL
+  opticalDensity?: number;
+  salinityPsu: number;
+  temperatureC: number;
+  readyForHarvest: boolean;
+  operator: string;
+}
+
+export interface CleaningTask {
+  id: string;
+  locationId: LocationId;
+  departmentId: DepartmentId;
+  areaOrUnit: string;
+  taskEn: string;
+  taskFr: string;
+  frequency: 'DAILY' | 'SHIFT' | 'WEEKLY' | 'CYCLE_END';
+  dueTime: string;
+  status: 'DUE' | 'COMPLETED' | 'OVERDUE';
+  completedBy?: string;
+  completedAt?: string;
+}
+
+export interface EquipmentIncident {
+  id: string;
+  locationId: LocationId;
+  departmentId: DepartmentId;
+  equipmentName: string;
+  unitId?: string;
+  severity: 'LOW' | 'MEDIUM' | 'CRITICAL';
+  description: string;
+  reportedBy: string;
+  reportedAt: string;
+  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+  resolvedBy?: string;
+}
+
+export interface ShiftHandoverNote {
+  id: string;
+  date: string;
+  shift: 'MORNING' | 'AFTERNOON' | 'NIGHT';
+  departmentId: DepartmentId;
+  fromUser: string;
+  toUser?: string;
+  summary: string;
+  openAlertsCount: number;
+  signedOff: boolean;
+}
+
+export interface WaterQualityReading extends TemporalAuditFields {
   id: string;
   tankId: string;
   timestamp: string;
@@ -373,24 +612,25 @@ export interface WaterQualityReading {
   no2MgL?: number;
   no3MgL?: number;
   alkalinityMgL?: number;
+  meterId?: string;            // Calibrated meter ID e.g. "YSI-01"
+  roundId?: string;
   samplerName: string;
   isAlert: boolean;
   alertReason?: string;
   syncStatus: 'SYNCED' | 'QUEUED_OFFLINE';
 }
 
-export interface FeedingEvent {
+export interface FeedingEvent extends TemporalAuditFields {
   id: string;
   tankId: string;
   batchId?: string;
   timestamp: string;
-  feedType: 'MICROALGAE' | 'ARTEMIA' | 'MICROPELLET' | 'PASTE_MARINE' | 'SQUID';
+  feedType: 'MICROALGAE' | 'ARTEMIA' | 'MICROPELLET' | 'PASTE_MARINE' | 'SQUID' | 'TREATMENT';
   itemName: string;
   inventoryLotCode: string;
   quantity: number;
   unit: 'L' | 'g' | 'kg' | 'M_cysts';
   operator: string;
-  leftoverObservation?: 'NONE' | 'LIGHT' | 'MODERATE' | 'HEAVY';
   notes?: string;
   syncStatus: 'SYNCED' | 'QUEUED_OFFLINE';
 }
@@ -399,17 +639,17 @@ export interface JobCard {
   id: string;
   title: string;
   titleFr: string;
-  siteId: 'BROODSTOCK_FACILITY' | 'LARVAL_FACILITY';
+  siteId: 'BROODSTOCK_FACILITY' | 'LARVAL_FACILITY' | 'MAHAJAMBA_FARM';
   areaId: string;
   tankId: string;
-  activityType: 'WATER_QUALITY' | 'FEEDING' | 'MOLT_COUNT' | 'GONAD_INSPECT' | 'TANK_CLEANING' | 'MORTALITY_LOG';
+  activityType: 'WATER_QUALITY' | 'FEEDING' | 'MOLT_COUNT' | 'GONAD_INSPECT' | 'TANK_CLEANING' | 'MORTALITY_LOG' | 'FARM_PREP' | 'CHECK_TRAY';
   dueTime: string;
   status: 'DUE' | 'COMPLETED' | 'OVERDUE';
   assignedRole: string;
   scheduledTimeStr: string;
 }
 
-export interface LabSample {
+export interface LabSample extends TemporalAuditFields {
   id: string;
   sampleTimestamp: string;
   resultTimestamp?: string;
@@ -419,25 +659,384 @@ export interface LabSample {
   plateType: 'TCBS_AGAR' | 'MARINE_AGAR';
   greenColonies?: number;
   yellowColonies?: number;
+  ratioYG?: number;            // yellow / green
+  colonyIds?: string[];        // Repeatable colony IDs
   totalCfuMl?: number;
   status: 'INCUBATING' | 'COMPLETED';
   technician: string;
   evaluation: 'OPTIMAL' | 'ACCEPTABLE' | 'PATHOGEN_WARNING';
 }
 
+// ================= MAHAJAMBA FARM MODULE (FRD §14A) =================
+export type FarmSectorId = 'FERME_NORD_1' | 'FERME_NORD_2' | 'FERME_NORD_3' | 'FERME_SUD_5';
+export type BiosecurityZone = 'RED' | 'BUFFER_BV' | 'GREEN';
+export type PondLifecycleStage = 'PREPARATION' | 'FILLING' | 'PG_REARING' | 'TRANSFER_READY' | 'G_REARING' | 'HARVESTING' | 'CLOSED';
+
+export interface FarmPond {
+  id: string;                  // e.g. "PG01A", "PG22A", "G07B", "G08A", "G15A"
+  code: string;
+  sectorId: FarmSectorId;
+  pondType: 'PG' | 'G';        // PG = Pre-grow-out (11k-16k m²), G = Grow-out (16k-78k m²)
+  areaM2: number;
+  bioZone: BiosecurityZone;
+  lifecycleStage: PondLifecycleStage;
+  activeCycleId?: string;
+  coordinates: LatLng;
+  polygon: LatLng[];           // Vertex ring for calibrated SVG map & 15m buffer geofence
+  svgPoints: string;           // Display SVG polygon points (metres scale)
+  geofenceBufferM: number;     // 15m default
+  topologyVersion: number;
+  mergedFromIds?: string[];
+  certification?: CertificationStream;
+}
+
+export interface PondPrepRecord {
+  id: string;
+  pondId: string;
+  cycleCode: string;
+  // Step 1: Condition after draining
+  unwantedAnimalsObserved: boolean;
+  animalHealthFlag: boolean;
+  puddlesPct: number;
+  blackBottomPct: number;
+  drainNotes: string;
+  // Step 2: 35-Section Soil Quality
+  soilSections: {
+    code: string;              // P01..P35
+    zone: 'BANK' | 'DRAINAGE' | 'PLATFORM_ENTRY' | 'CENTRE' | 'EXIT';
+    reducedLayerCm: number;
+    soilPh: number;
+    organicMatterPct: number;
+    status: 'OK' | 'LIME_NEEDED' | 'HIGH_SLUDGE';
+  }[];
+  // Step 3: Dependency-ordered activities (representative core of 30)
+  activities: {
+    id: string;
+    order: number;
+    title: string;
+    team: 'Farming' | 'Maintenance' | 'Biosecurity' | 'Logistics' | 'Water mgmt';
+    dependsOnIds: string[];
+    done: boolean;
+    completedBy?: string;
+    completedAt?: string;
+    filtersNetsOk?: boolean;
+  }[];
+  // Step 4: 5-manager acceptance round loop
+  acceptanceRound: number;
+  signoffs: {
+    role: 'Farming' | 'Maintenance' | 'Biosecurity' | 'Logistics' | 'Water Mgmt';
+    managerName: string;
+    decision: 'APPROVED' | 'REDO' | 'PENDING';
+    comment?: string;
+  }[];
+  isFillingActive: boolean;    // Passive indicator from inlet logs
+  inletStartTimestamp?: string;
+}
+
+export interface FarmCycle {
+  id: string;
+  cycleCode: string;           // e.g. "2026_N2_G08A_01"
+  pondId: string;
+  sectorId: FarmSectorId;
+  batchCode: string;           // Origin MIFOKO / EXT batch
+  certification: CertificationStream;
+  receivedAs: string;          // e.g. "LF" / "BIO"
+  procedurePath: string;       // e.g. "ASC + LR + BIO"
+  harvestedAs: string;         // e.g. "ALPHA"
+  stockingDate: string;
+  stockedCount: number;
+  currentEstimatedCount: number;
+  docDays: number;
+  avgBodyWeightG: number;
+  survivalPct: number;
+  biomassKg: number;
+  status: 'ACTIVE' | 'HARVESTED' | 'CLOSED';
+}
+
+export interface ExternalExpeditionReceipt {
+  id: string;                  // e.g. "EXT_2026_0007"
+  sourceHatcheryName: string;
+  date: string;
+  batchCode: string;
+  certification: CertificationStream;
+  healthCertRef: string;
+  complianceAuditRef: string;
+  nbShipped: number;
+  destinationPondId: string;
+  status: 'VERIFIED' | 'PENDING_CERTS';
+}
+
+export interface PondReceptionAcclimation {
+  id: string;
+  expeditionId: string;
+  pondId: string;
+  date: string;
+  boxColour: 'Red' | 'Black' | 'Blue' | 'Green';
+  boxCount: number;
+  // 3 bags × 3 counts trimmed mean (drop single min & max of 9 readings)
+  rawBagCounts: number[];      // 9 readings
+  trimmedMeanPerBag: number;
+  calculatedTotalStocked: number;
+  cage24hSurvivalPct: number;
+  cage72hSurvivalPct?: number;
+  acclimationDurationMins: number;
+  boxAcclimLogs: { boxNo: string; tempC: number; salinityPsu: number; ph: number; releasedAt: string }[];
+}
+
+export interface PgToGTransferRecord {
+  id: string;
+  date: string;
+  sourcePgPondId: string;
+  destGPondId: string;
+  preCheckD1PlusD2Pct: number; // Must be >= 90%
+  sendingTrips: { tripNo: number; time: string; bucketCount: number; liveWeightKg: number; estimatedCount: number }[];
+  receivingDeadKg: number;
+  mortalityPct: number;
+  highMortalityAlert: boolean; // True if > 5% from trip 2+
+  totalTransferredCount: number;
+  operatorSending: string;
+  operatorReceiving: string;
+}
+
+export interface FarmDailyEntry {
+  id: string;
+  pondId: string;
+  date: string;
+  timestamp: string;
+  source: 'TABLET' | 'WEB';    // Tablet rows read-only on web
+  tempMorningC: number;
+  tempAfternoonC: number;
+  doMorningMgL: number;
+  doAfternoonMgL: number;
+  salinityPsu: number;
+  ph: number;
+  secchiCm: number;
+  heWaterExchangePct: number;
+  lablabCoveragePct: number;
+  feedKgToday: number;
+  checkTrays: { trayNo: 1 | 2 | 3 | 4 | 5; leftoverPct: number; mortalityCount: number }[];
+  intrantLotCode?: string;
+  intrantQty?: number;
+  expertiseMoultPct?: number;
+  expertiseGillsStatus?: 'CLEAN' | 'FOULED';
+  expertiseAbdomenStatus?: 'FULL' | 'SOFT';
+}
+
+export interface WeeklySamplingProjection {
+  id: string;
+  pondId: string;
+  samplingDate: string;        // Sunday
+  sampleSizeCount: number;
+  avgWeightG: number;
+  projectedNextSundayWeightG: number;
+  moonPhase: 'NEW_MOON' | 'WAXING' | 'FULL_MOON' | 'WANING';
+  avg7dTempC: number;
+  estimatedBiomassKg: number;
+}
+
+export interface AiCountAdjustment {
+  id: string;
+  pondId: string;
+  cycleCode: string;
+  proposedDate: string;
+  triggerReason: 'WEIGHT_VARIANCE_15PCT' | 'SURVIVAL_OVER_100PCT';
+  currentEstimate: number;
+  proposedCount: number;
+  variancePct: number;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewedBy?: string;
+}
+
+export interface PondHarvestRecord {
+  id: string;
+  date: string;
+  pondId: string;
+  cycleCode: string;
+  harvestType: 'PARTIAL' | 'FINAL_DRAIN';
+  bxTankCode: string;          // e.g. "BX-04"
+  bucketWeighingsKg: number[];
+  totalHarvestedKg: number;
+  assessment200kgIntervals: { intervalKg: number; hardPct: number; defectsPct: number; hoPct: number; below95Alert: boolean }[];
+  tractorTripRef: string;
+  factoryLotCode: string;      // "FAC-yymm-nnn"
+  factoryReceivedKg: number;
+  pondClosedOnDrainDown: boolean;
+}
+
+// ================= GOVERNANCE, MASTER DATA, RBAC, THRESHOLDS, ROUNDS, SYNC =================
+export type MasterDataCategory =
+  | 'EYETAG_COLOR'
+  | 'WELFARE_CODE'
+  | 'DISCARD_REASON'
+  | 'LARVAL_STAGE'
+  | 'MALFORMATION_TYPE'
+  | 'INTRANT_TYPE'
+  | 'SKIP_REASON';
+
+export interface MasterDataItem {
+  id: string;
+  category: MasterDataCategory;
+  code: string;
+  descEn: string;
+  descFr: string;
+  active: boolean;             // Soft-disable only (never deleted)
+  sortOrder: number;
+  hexColor?: string;
+  severity?: 'LOW' | 'MEDIUM' | 'HIGH';
+}
+
+export type WaterParameterKey =
+  | 'TEMP_C'
+  | 'PH'
+  | 'DO_PCT'
+  | 'DO_MGL'
+  | 'SALINITY_PSU'
+  | 'NH3_MGL'
+  | 'NO2_MGL'
+  | 'VIBRIO_YG_RATIO'
+  | 'SECCHI_CM';
+
+export type ThresholdScopeLevel = 'DEFAULT' | 'DEPARTMENT' | 'STAGE' | 'TANK';
+
+export interface FiveBandRange {
+  criticalLow?: number;
+  warnLow?: number;
+  optimalMin: number;
+  optimalMax: number;
+  warnHigh?: number;
+  criticalHigh?: number;
+  unit: string;
+}
+
+export interface ParameterThresholdRule {
+  id: string;
+  parameter: WaterParameterKey;
+  scopeLevel: ThresholdScopeLevel;
+  departmentId?: DepartmentId;
+  stageCode?: string;
+  tankId?: string;
+  bands: FiveBandRange;
+  version: number;
+  effectiveFrom: string;
+  updatedBy: string;
+  active: boolean;
+}
+
+export type SensitivePermission =
+  | 'CHLORINATE_TANK'
+  | 'LOCK_LARVAL_BASELINE'
+  | 'APPROVE_CORRECTION'
+  | 'OVERRIDE_GEOFENCE'
+  | 'RESOLVE_SYNC_CONFLICT'
+  | 'EDIT_MASTER_DATA'
+  | 'EDIT_THRESHOLDS'
+  | 'EDIT_GEOFENCE'
+  | 'MANAGE_USERS'
+  | 'EDIT_FARM_MAP'
+  | 'RECONCILE_DISPATCH';
+
 export interface UserPersona {
   id: string;
   name: string;
-  role: 'SUPER_USER' | 'DEPARTMENT_HEAD' | 'BIOLOGIST' | 'TECHNICIAN' | 'LAB_SPECIALIST';
+  role: 'SUPER_USER' | 'DEPARTMENT_HEAD' | 'BIOLOGIST' | 'TECHNICIAN' | 'LAB_SPECIALIST' | 'FARM_MANAGER' | 'ADMIN';
   roleDisplayFr: string;
   roleDisplayEn: string;
-  assignedSite: 'BROODSTOCK_FACILITY' | 'LARVAL_FACILITY' | 'ALL';
+  assignedSite: 'BROODSTOCK_FACILITY' | 'LARVAL_FACILITY' | 'MAHAJAMBA_FARM' | 'ALL';
+  allowedLocations?: LocationId[];
+  allowedDepartments?: DepartmentId[];
+  permissions?: SensitivePermission[];
+  pin?: string;                // 4-digit tablet PIN
+  isSupervisor?: boolean;      // Allowed to approve Geofence overrides
+  validFrom?: string;
+  expiresAt?: string;          // Time-limited access control
+  active?: boolean;
   avatarInitials: string;
+}
+
+export interface FieldDevice {
+  id: string;                  // BS-01, BS-02, LV-01, LV-02, FM-01
+  code: string;
+  name: string;
+  model: string;               // "Blackview Active 8 Pro IP68"
+  locationId: LocationId;
+  departmentId: DepartmentId;
+  assignedOperator: string;
+  status: 'ONLINE' | 'OFFLINE' | 'SYNC_CONFLICT' | 'MAINTENANCE';
+  batteryPct: number;
+  lastSyncAt: string;
+  appVersion: string;
+  queuedCount: number;
+  conflictCount: number;
+}
+
+export interface SyncConflict {
+  id: string;
+  deviceId: string;
+  entityType: string;
+  entityId: string;
+  businessDate: string;
+  deviceTimestamp: string;
+  serverTimestamp: string;
+  operatorName: string;
+  localSummary: string;
+  serverSummary: string;
+  localPayload: Record<string, unknown>;
+  serverPayload: Record<string, unknown>;
+  reasonEn: string;
+  reasonFr: string;
+  status: 'PENDING' | 'RESOLVED_LOCAL' | 'RESOLVED_SERVER' | 'MERGED';
+  resolvedBy?: string;
+  resolvedAt?: string;
+}
+
+export interface RoundTemplate {
+  id: string;
+  nameEn: string;
+  nameFr: string;
+  departmentId: DepartmentId;
+  parameter: WaterParameterKey;
+  meterId: string;
+  tankIds: string[];           // In snake order
+  isAdminSaved: boolean;
+}
+
+export interface ActiveRoundSession {
+  id: string;
+  templateId?: string;
+  name: string;
+  departmentId: DepartmentId;
+  parameter: WaterParameterKey;
+  meterId: string;
+  tankIds: string[];
+  currentIndex: number;
+  startedAt: string;
+  operatorId: string;
+  entries: Record<
+    string,
+    {
+      value?: number;
+      skipped?: boolean;
+      skipReason?: string;
+      comment?: string;
+      yesterdayValue?: number;
+      recordedAt: string;
+    }
+  >;
 }
 
 export interface QueuedOfflineTransaction {
   id: string;
-  type: 'WATER_QUALITY' | 'FEEDING' | 'SPAWNING_SELECTION' | 'SPAWNING_OUTCOME' | 'JOB_CARD' | 'DISPATCH_RECON' | 'TRANSFER' | 'CHLORINATION';
+  type:
+    | 'WATER_QUALITY'
+    | 'FEEDING'
+    | 'SPAWNING_SELECTION'
+    | 'SPAWNING_OUTCOME'
+    | 'JOB_CARD'
+    | 'DISPATCH_RECON'
+    | 'TRANSFER'
+    | 'CHLORINATION'
+    | 'FARM_ENTRY'
+    | 'ROUND_COMMIT';
   operationalTimestamp: string;
   systemSyncTimestamp?: string;
   payload: any;

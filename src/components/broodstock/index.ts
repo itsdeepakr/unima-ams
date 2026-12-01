@@ -1,7 +1,6 @@
-// UNIMA Madagascar AMS
-// Broodstock & Spawning Components Export Index
-
-export { FemaleRegistry, RING_COLORS } from './FemaleRegistry';
-export { SpawningWizard } from './SpawningWizard';
+export { BroodstockContainer } from './BroodstockContainer';
 export { BroodstockReceptionModal } from './BroodstockReceptionModal';
+export { BroodstockTankBoard } from './BroodstockTankBoard';
+export { FemaleRegistry } from './FemaleRegistry';
 export { MaturationDailyMatrix } from './MaturationDailyMatrix';
+export { SpawningWizard } from './SpawningWizard';

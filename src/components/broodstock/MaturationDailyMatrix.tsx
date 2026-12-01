@@ -1,29 +1,24 @@
 // UNIMA Madagascar AMS
-// Maturation Daily Register & Gonad Staging Matrix
-// Fully executes UNIMA Field Excel Formulas:
-// 1. %TN (Taux de Nourrissage) & Daily Fresh Squid Ration (kg) = Biomass * %TN
-// 2. Gonad Staging Distribution (Stage 1..4)
-// 3. TCBS Microbiology Yellow/Green Colonies Ratio
-// 4. Photoperiod, Dissolved Oxygen & Water Renewal
+// Maturation Daily Registration, Phase 1 FEFO Feeding/Treatment, Gonad Staging (S1-S4 <= live), Tag Sampling & Ablation Checklist
+// Aligned with Nov 28 FRD §6.3, §7, §8: NO planned feeding schedule, NO leftover score (0-3), NO automatic %TN ration adjustment in Phase 1
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useMockStore } from '../../mock/useMockStore';
 import { useLanguage } from '../../utils/LanguageContext';
-import { MaturationDailyRecord, Tank } from '../../types/aquaculture';
-import { formatCount } from '../../utils/formatters';
-import { 
-  Building2, 
-  Fish, 
-  Utensils, 
-  Activity, 
-  Sparkles, 
-  AlertTriangle, 
-  CheckCircle2, 
-  Save, 
-  RotateCcw,
-  Clock,
-  Layers,
-  ChevronRight
+import { formatCount, formatNumber } from '../../utils/formatters';
+import { getFefoAvailableLots } from '../../utils/fieldRules';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Fish,
+  Plus,
+  Save,
+  Scale,
+  Scissors,
+  Utensils,
+  FlaskConical,
 } from 'lucide-react';
 
 interface Props {
@@ -31,73 +26,128 @@ interface Props {
 }
 
 export const MaturationDailyMatrix: React.FC<Props> = ({ onSelectForSpawning }) => {
-  const { tanks, maturationDailyRecords, recordMaturationDaily, selectedDateStr, females } = useMockStore();
+  const {
+    tanks,
+    maturationDailyRecords,
+    recordMaturationDaily,
+    selectedDateStr,
+    females,
+    inventory,
+    feedingEvents,
+    addFeedingEvent,
+    sampleIndividualWeight,
+    ablateIndividuals,
+    currentPersona,
+  } = useMockStore();
   const { language } = useLanguage();
 
-  const maturationTanks = tanks.filter(t => t.areaId === 'MATURATION');
+  const maturationTanks = useMemo(() => tanks.filter((t) => t.areaId === 'MATURATION'), [tanks]);
   const [selectedTankId, setSelectedTankId] = useState<string>(maturationTanks[0]?.id || 'BM_1.1');
+  const [activeSubPanel, setActiveSubPanel] = useState<'DAILY' | 'GONADS_SAMPLING' | 'ABLATION'>('DAILY');
 
-  const selectedTank = maturationTanks.find(t => t.id === selectedTankId) || maturationTanks[0];
-  const existingRecord = maturationDailyRecords.find(r => r.tankId === selectedTankId && r.date === selectedDateStr);
+  const selectedTank = maturationTanks.find((t) => t.id === selectedTankId) || maturationTanks[0];
+  const existingRecord = maturationDailyRecords.find((r) => r.tankId === selectedTankId && r.date === selectedDateStr);
 
-  // Form states initialized with existing record or calculated defaults
+  // Tank population & water state
   const [maleCount, setMaleCount] = useState<number>(existingRecord?.maleCount || 35);
   const [maleAvgWeightGrams, setMaleAvgWeightGrams] = useState<number>(existingRecord?.maleAvgWeightGrams || 75);
   const [femaleCount, setFemaleCount] = useState<number>(existingRecord?.femaleCount || 35);
   const [femaleAvgWeightGrams, setFemaleAvgWeightGrams] = useState<number>(existingRecord?.femaleAvgWeightGrams || 95);
-  const [tnPercent, setTnPercent] = useState<number>(existingRecord?.tnPercent || 8.5);
   const [photoperiod, setPhotoperiod] = useState<string>(existingRecord?.photoperiod || '14h Light / 10h Dark, 450nm');
-  const [waterTemperatureC, setWaterTemperatureC] = useState<number>(existingRecord?.waterTemperatureC || 28.5);
-  const [doPercentSat, setDoPercentSat] = useState<number>(existingRecord?.doPercentSat || 91.5);
-  const [doMgL, setDoMgL] = useState<number>(existingRecord?.doMgL || 6.35);
-  const [salinityPsu, setSalinityPsu] = useState<number>(existingRecord?.salinityPsu || 34.0);
-  
-  // Gonad Distribution
+  const [waterTemperatureC, setWaterTemperatureC] = useState<number>(existingRecord?.waterTemperatureC || 27.1);
+  const [doPercentSat, setDoPercentSat] = useState<number>(existingRecord?.doPercentSat || 94.5);
+  const [salinityPsu, setSalinityPsu] = useState<number>(existingRecord?.salinityPsu || 34.5);
+
+  // Gonad staging
   const [stage1Count, setStage1Count] = useState<number>(existingRecord?.stage1Count || 4);
   const [stage2Count, setStage2Count] = useState<number>(existingRecord?.stage2Count || 5);
   const [stage3Count, setStage3Count] = useState<number>(existingRecord?.stage3Count || 3);
   const [stage4Count, setStage4Count] = useState<number>(existingRecord?.stage4Count || 7);
 
-  // TCBS Microbiology
-  const [nbYellowColonies, setNbYellowColonies] = useState<number>(existingRecord?.nbYellowColonies || 180);
-  const [nbGreenColonies, setNbGreenColonies] = useState<number>(existingRecord?.nbGreenColonies || 15);
+  // Phase 1 Ad-Hoc FEFO Feeding / Treatment form
+  const [activityKind, setActivityKind] = useState<'FEED' | 'TREATMENT'>('FEED');
+  const feedItems = inventory.filter((i) => (activityKind === 'FEED' ? i.category === 'FEED' : i.category === 'CHEMICAL' || i.category === 'PROBIOTIC'));
+  const [selectedItemId, setSelectedItemId] = useState<string>(feedItems[0]?.id || 'INV-CALAMAR');
+  const [feedQtyKg, setFeedQtyKg] = useState<number>(0.45);
+  const [feedNotes, setFeedNotes] = useState<string>('');
+
+  // Tag Sampling state
+  const tankFemales = females.filter((f) => f.currentTankId === selectedTankId && f.sex === 'F' && f.status === 'ACTIVE');
+  const [sampleFemaleId, setSampleFemaleId] = useState<string>(tankFemales[0]?.id || '');
+  const [sampleWeightG, setSampleWeightG] = useState<number>(98);
+  const [sampleGonad, setSampleGonad] = useState<1 | 2 | 3 | 4>(4);
+
+  // Ablation / Ligature bulk state
+  const unablatedInTank = females.filter((f) => f.currentTankId === selectedTankId && f.sex === 'F' && f.status === 'ACTIVE' && !f.isAblated);
+  const [ablationSelectedIds, setAblationSelectedIds] = useState<string[]>([]);
 
   const [notification, setNotification] = useState<string | null>(null);
 
-  // Update form fields when selected tank changes
   const handleTankChange = (tankId: string) => {
     setSelectedTankId(tankId);
-    const rec = maturationDailyRecords.find(r => r.tankId === tankId && r.date === selectedDateStr);
+    const rec = maturationDailyRecords.find((r) => r.tankId === tankId && r.date === selectedDateStr);
     if (rec) {
       setMaleCount(rec.maleCount);
       setMaleAvgWeightGrams(rec.maleAvgWeightGrams);
       setFemaleCount(rec.femaleCount);
       setFemaleAvgWeightGrams(rec.femaleAvgWeightGrams);
-      setTnPercent(rec.tnPercent);
       setStage1Count(rec.stage1Count);
       setStage2Count(rec.stage2Count);
       setStage3Count(rec.stage3Count);
       setStage4Count(rec.stage4Count);
-      setNbYellowColonies(rec.nbYellowColonies);
-      setNbGreenColonies(rec.nbGreenColonies);
       setDoPercentSat(rec.doPercentSat);
+      setWaterTemperatureC(rec.waterTemperatureC);
     }
   };
 
-  // Calculations derived from UNIMA Excel:
   const totalShrimp = maleCount + femaleCount;
   const totalWeightKg = Math.round(((maleCount * maleAvgWeightGrams + femaleCount * femaleAvgWeightGrams) / 1000) * 1000) / 1000;
-  const chargeKgPerM3 = selectedTank ? Math.round((totalWeightKg / selectedTank.volumeM3) * 1000) / 1000 : 0.366;
-  
-  // Daily Fresh Squid (Calamar) Ration Formula: Biomass * %TN / 100
-  const calculatedSquidRationKg = Math.round((totalWeightKg * (tnPercent / 100)) * 1000) / 1000;
-  
-  // Microbiology Yellow/Green Ratio:
-  const ratioYG = nbGreenColonies > 0 ? Math.round((nbYellowColonies / nbGreenColonies) * 10) / 10 : nbYellowColonies;
+  const chargeKgPerM3 = selectedTank ? Math.round((totalWeightKg / selectedTank.volumeM3) * 1000) / 1000 : 0.37;
 
-  // Handle saving the record
-  const handleSave = (e: React.FormEvent) => {
+  // Gonad guard: S1+S2+S3+S4 <= live females
+  const totalStaged = stage1Count + stage2Count + stage3Count + stage4Count;
+  const gonadOverLimit = totalStaged > femaleCount;
+
+  // Actual FEFO Feedings history for selected tank
+  const tankFeedings = feedingEvents.filter((e) => e.tankId === selectedTankId);
+  const actualFedTodayKg = tankFeedings
+    .filter((e) => e.timestamp.startsWith(selectedDateStr) && e.feedType !== 'TREATMENT')
+    .reduce((a, b) => a + (b.unit === 'kg' ? b.quantity : b.quantity / 1000), 0);
+  const actualTnObservedPct = totalWeightKg > 0 ? Math.round((actualFedTodayKg / totalWeightKg) * 1000) / 10 : 0;
+
+  const chosenItem = feedItems.find((i) => i.id === selectedItemId) || feedItems[0];
+  const fefoLots = chosenItem ? getFefoAvailableLots(chosenItem, selectedDateStr) : [];
+  const nextFefoLot = fefoLots[0];
+
+  const notify = (msg: string) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(null), 3500);
+  };
+
+  const handleLogFeedOrTreatment = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!chosenItem) return;
+    addFeedingEvent({
+      tankId: selectedTankId,
+      timestamp: `${selectedDateStr} ${new Date().toTimeString().substring(0, 5)}`,
+      feedType: activityKind === 'TREATMENT' ? 'TREATMENT' : 'SQUID',
+      itemName: chosenItem.name,
+      inventoryLotCode: nextFefoLot?.lotCode || 'FEFO-AUTO',
+      quantity: feedQtyKg,
+      unit: (chosenItem.unit as any) || 'kg',
+      operator: currentPersona.name,
+      notes: feedNotes || `Phase 1 ${activityKind === 'TREATMENT' ? 'Treatment' : 'Feeding'} (FEFO ${nextFefoLot?.lotCode || 'lot'})`,
+    });
+    notify(`${activityKind === 'TREATMENT' ? 'Treatment' : 'Feeding'} logged & deducted FEFO from lot ${nextFefoLot?.lotCode || 'store'}`);
+    setFeedNotes('');
+  };
+
+  const handleSaveDaily = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (gonadOverLimit) return;
+    const solubility = (14.6 - 0.38 * waterTemperatureC + 0.005 * waterTemperatureC * waterTemperatureC) * (1 - 0.005 * salinityPsu);
+    const calcDoMgL = Math.round(((doPercentSat / 100) * Math.max(5, solubility)) * 100) / 100;
+
     recordMaturationDaily({
       tankId: selectedTankId,
       date: selectedDateStr,
@@ -109,456 +159,385 @@ export const MaturationDailyMatrix: React.FC<Props> = ({ onSelectForSpawning }) 
       femaleAvgWeightGrams,
       survivalMalePct: 95.0,
       survivalFemalePct: 93.5,
-      tnPercent,
+      tnPercent: actualTnObservedPct,
       expectedNauplii: stage4Count * 120000,
       spawningFemalesCount: stage4Count,
       totalNaupliiProduced: 0,
       photoperiod,
       waterTemperatureC,
-      incomeWaterTemperatureC: waterTemperatureC - 0.3,
+      incomeWaterTemperatureC: waterTemperatureC - 0.2,
       doPercentSat,
-      doMgL,
+      doMgL: calcDoMgL,
       salinityPsu,
       waterSystem: selectedTank?.waterSystem || 'OPEN_FLOW',
       stage1Count,
       stage2Count,
       stage3Count,
       stage4Count,
-      nbGreenColonies,
-      nbYellowColonies,
-      activities: ['Evening gonad inspection', 'Fresh squid distribution', 'DO calibration']
+      nbGreenColonies: existingRecord?.nbGreenColonies || 12,
+      nbYellowColonies: existingRecord?.nbYellowColonies || 180,
+      activities: ['Daily water & gonad staging', 'Phase 1 FEFO feeding'],
     });
-
-    setNotification(language === 'en' ? `Maturation record saved! ${calculatedSquidRationKg} kg fresh squid deducted from storeroom.` : `Enregistré! ${calculatedSquidRationKg} kg calamar déduit.`);
-    setTimeout(() => setNotification(null), 4000);
+    notify(`Maturation daily snapshot committed for ${selectedTankId}`);
   };
 
-  // Females currently in this tank ready for spawning (Stage 4)
-  const tankStage4Females = females.filter(f => f.currentTankId === selectedTankId && (f.gonadStage === 4 || stage4Count > 0));
+  const handleSampleByTag = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sampleFemaleId) return;
+    sampleIndividualWeight(sampleFemaleId, sampleWeightG, sampleGonad);
+    notify(`Updated ${sampleFemaleId} weight (${sampleWeightG}g, S${sampleGonad}); facility family average recalculated.`);
+  };
+
+  const handleAblateBatch = () => {
+    if (ablationSelectedIds.length === 0) return;
+    ablateIndividuals(ablationSelectedIds, selectedDateStr);
+    notify(`Recorded eyestalk ablation/ligature on ${ablationSelectedIds.length} female(s).`);
+    setAblationSelectedIds([]);
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header Banner */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-2xs flex flex-col md:flex-row justify-between md:items-center gap-4">
+    <div className="space-y-5">
+      {/* Header + Sub-panel Switcher */}
+      <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-ocean-500 animate-pulse" />
-            <span className="text-xs font-bold uppercase tracking-wider text-ocean-700">
-              {language === 'en' ? "Maturation & Reproduction Conditioning" : "Maturation & Conditionnement des Géniteurs"}
-            </span>
-          </div>
-          <h2 className="text-xl font-black text-slate-900 mt-1">
-            {language === 'en' ? "Daily Maturation Register & Gonad Staging Matrix" : "Registre Quotidien de Maturation & Matrice Gonadique"}
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-ocean-700">
+            MIFOKO Broodstock · Phase 1 Workflows (§6.3, §8)
+          </span>
+          <h2 className="text-lg font-black text-slate-900 mt-0.5">
+            {language === 'en' ? 'Daily Registration, FEFO Feeding & Gonad Staging' : 'Saisie Journalière, Alimentation FEFO & Gonades'}
           </h2>
-          <p className="text-xs text-slate-500 font-medium">
-            {language === 'en' 
-              ? "Calculates biomass charge, %TN feeding rate, squid rations (kg), and daily gonad vitellogenesis." 
-              : "Calcul de charge biométrique, %TN ration calamar et stades de maturation ovocytaire."}
+          <p className="text-xs text-slate-500">
+            {language === 'en'
+              ? 'Ad-hoc FEFO feeding & treatment records (no planned ration or leftover score in Phase 1).'
+              : 'Alimentation & traitements réels FEFO (aucun plan ou score restes en Phase 1).'}
           </p>
         </div>
 
-        {/* Tank Selector Tabs */}
-        <div className="flex flex-wrap gap-2">
-          {maturationTanks.map(t => (
-            <button
-              key={t.id}
-              onClick={() => handleTankChange(t.id)}
-              className={`px-3 py-2 rounded-xl text-xs font-extrabold transition-all ${
-                selectedTankId === t.id
-                  ? 'bg-ocean-600 text-white shadow-md shadow-ocean-600/25 ring-2 ring-ocean-200'
-                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
-              }`}
-            >
-              {t.shortCode}
-            </button>
-          ))}
+        <div className="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+          <button
+            onClick={() => setActiveSubPanel('DAILY')}
+            className={`px-3 py-1.5 rounded-lg ${activeSubPanel === 'DAILY' ? 'bg-white text-ocean-700 shadow-2xs' : 'text-slate-600'}`}
+          >
+            {language === 'en' ? 'Daily Reg & FEFO Log' : 'Saisie Jour & FEFO'}
+          </button>
+          <button
+            onClick={() => setActiveSubPanel('GONADS_SAMPLING')}
+            className={`px-3 py-1.5 rounded-lg ${activeSubPanel === 'GONADS_SAMPLING' ? 'bg-white text-ocean-700 shadow-2xs' : 'text-slate-600'}`}
+          >
+            {language === 'en' ? 'Gonads & Sampling by Tag' : 'Gonades & Échantillonnage'}
+          </button>
+          <button
+            onClick={() => setActiveSubPanel('ABLATION')}
+            className={`px-3 py-1.5 rounded-lg ${activeSubPanel === 'ABLATION' ? 'bg-white text-ocean-700 shadow-2xs' : 'text-slate-600'}`}
+          >
+            {language === 'en' ? 'Ablation & Ligature' : 'Épédonculation / Ligature'}
+          </button>
         </div>
       </div>
 
+      {/* Tank Selector Pills (All 16 BM tanks) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {maturationTanks.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => handleTankChange(t.id)}
+            className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold border whitespace-nowrap transition-all ${
+              selectedTankId === t.id
+                ? 'bg-ocean-600 text-white border-ocean-600 shadow-xs'
+                : t.hasAlert
+                ? 'bg-rose-50 text-rose-700 border-rose-300'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            }`}
+          >
+            {t.shortCode} · {t.waterSystem === 'RAS' ? 'RAS' : 'OFR'}
+          </button>
+        ))}
+      </div>
+
       {notification && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-between shadow-xs animate-fadeIn">
-          <div className="flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>{notification}</span>
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <span>{notification}</span>
+        </div>
+      )}
+
+      {activeSubPanel === 'DAILY' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left: Daily Population, Water & Gonad Staging (Validated) */}
+          <form onSubmit={handleSaveDaily} className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <Activity className="w-4 h-4 text-ocean-600" />
+                <span>{selectedTankId} · Stock, Environment & Gonads</span>
+              </h3>
+              <span className="text-xs font-mono font-bold text-ocean-700 bg-ocean-50 px-2.5 py-0.5 rounded-full">
+                {formatCount(totalShrimp)} ind · {totalWeightKg.toFixed(2)} kg · {chargeKgPerM3.toFixed(2)} kg/m³
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">♀ Females</label>
+                <input type="number" value={femaleCount} onChange={(e) => setFemaleCount(Number(e.target.value))} className="w-full p-2 border rounded-lg font-bold" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">♀ Avg Wt (g)</label>
+                <input type="number" value={femaleAvgWeightGrams} onChange={(e) => setFemaleAvgWeightGrams(Number(e.target.value))} className="w-full p-2 border rounded-lg font-bold" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">♂ Males</label>
+                <input type="number" value={maleCount} onChange={(e) => setMaleCount(Number(e.target.value))} className="w-full p-2 border rounded-lg font-bold" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">♂ Avg Wt (g)</label>
+                <input type="number" value={maleAvgWeightGrams} onChange={(e) => setMaleAvgWeightGrams(Number(e.target.value))} className="w-full p-2 border rounded-lg font-bold" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Temp (°C)</label>
+                <input type="number" step="0.1" value={waterTemperatureC} onChange={(e) => setWaterTemperatureC(Number(e.target.value))} className={`w-full p-2 border rounded-lg font-bold ${waterTemperatureC > 27.5 ? 'border-rose-400 bg-rose-50 text-rose-800' : ''}`} />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">DO (% Sat)</label>
+                <input type="number" step="0.5" value={doPercentSat} onChange={(e) => setDoPercentSat(Number(e.target.value))} className="w-full p-2 border rounded-lg font-bold" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Salinity (PSU)</label>
+                <input type="number" step="0.5" value={salinityPsu} onChange={(e) => setSalinityPsu(Number(e.target.value))} className="w-full p-2 border rounded-lg font-bold" />
+              </div>
+              <div>
+                <label className="block font-bold text-slate-500 mb-1">Photoperiod</label>
+                <input type="text" value={photoperiod} onChange={(e) => setPhotoperiod(e.target.value)} className="w-full p-2 border rounded-lg text-[11px] font-medium" />
+              </div>
+            </div>
+
+            {/* Validated Gonad Staging */}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-extrabold text-slate-700">Gonad Staging Grid (S1–S4 ≤ {femaleCount} live ♀)</span>
+                <span className={`font-mono font-bold ${gonadOverLimit ? 'text-rose-600' : 'text-emerald-700'}`}>
+                  Staged: {totalStaged} / {femaleCount}
+                </span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 text-xs">
+                {[
+                  { label: 'Stage 1', val: stage1Count, set: setStage1Count },
+                  { label: 'Stage 2', val: stage2Count, set: setStage2Count },
+                  { label: 'Stage 3', val: stage3Count, set: setStage3Count },
+                  { label: 'Stage 4 (Ready)', val: stage4Count, set: setStage4Count },
+                ].map((s) => (
+                  <div key={s.label}>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1">{s.label}</label>
+                    <input type="number" min={0} value={s.val} onChange={(e) => s.set(Number(e.target.value))} className="w-full p-2 bg-white border border-slate-200 rounded-lg font-bold text-center" />
+                  </div>
+                ))}
+              </div>
+              {gonadOverLimit && (
+                <div className="text-[11px] text-rose-700 font-bold flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>Total staged females ({totalStaged}) cannot exceed live females ({femaleCount}).</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <div className="text-xs text-slate-500">
+                Actual Phase 1 %TN fed today: <strong className="font-mono text-ocean-700">{actualTnObservedPct}%</strong> ({actualFedTodayKg.toFixed(2)} kg)
+              </div>
+              <button
+                type="submit"
+                disabled={gonadOverLimit}
+                className="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 disabled:bg-slate-300 text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Daily Register</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Right: Separate FEFO Feeding & Treatment Activity Logger + History (§6.2–6.4) */}
+          <div className="lg:col-span-5 space-y-4">
+            <form onSubmit={handleLogFeedOrTreatment} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h4 className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                  {activityKind === 'FEED' ? <Utensils className="w-4 h-4 text-amber-600" /> : <FlaskConical className="w-4 h-4 text-indigo-600" />}
+                  <span>Log Phase 1 Activity (FEFO)</span>
+                </h4>
+                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+                  <button type="button" onClick={() => setActivityKind('FEED')} className={`px-2.5 py-1 rounded-md ${activityKind === 'FEED' ? 'bg-white text-amber-700 shadow-2xs' : 'text-slate-500'}`}>Feeding</button>
+                  <button type="button" onClick={() => setActivityKind('TREATMENT')} className={`px-2.5 py-1 rounded-md ${activityKind === 'TREATMENT' ? 'bg-white text-indigo-700 shadow-2xs' : 'text-slate-500'}`}>Treatment</button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Storeroom Item (Auto FEFO Lot)</label>
+                <select value={selectedItemId} onChange={(e) => setSelectedItemId(e.target.value)} className="w-full p-2 border border-slate-200 rounded-xl text-xs font-bold bg-slate-50">
+                  {feedItems.map((i) => <option key={i.id} value={i.id}>{i.name} ({i.availableQuantity} {i.unit})</option>)}
+                </select>
+                {nextFefoLot && (
+                  <p className="text-[11px] text-emerald-700 font-mono mt-1">
+                    FEFO Pick: Lot <strong>{nextFefoLot.lotCode}</strong> (Exp {nextFefoLot.expiryDate} · {nextFefoLot.remainingQuantity} {nextFefoLot.unit})
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Actual Qty ({chosenItem?.unit || 'kg'})</label>
+                  <input type="number" step="0.01" value={feedQtyKg} onChange={(e) => setFeedQtyKg(Number(e.target.value))} className="w-full p-2 border border-slate-200 rounded-lg font-bold" />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Note</label>
+                  <input type="text" value={feedNotes} onChange={(e) => setFeedNotes(e.target.value)} placeholder="Evening ration..." className="w-full p-2 border border-slate-200 rounded-lg" />
+                </div>
+              </div>
+
+              <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                <Plus className="w-4 h-4" />
+                <span>Record & Deduct FEFO</span>
+              </button>
+            </form>
+
+            {/* Actual Feeding History */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h5 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  Actual Feeding & Treatment History ({selectedTankId})
+                </h5>
+                {onSelectForSpawning && stage4Count > 0 && (
+                  <button onClick={() => onSelectForSpawning()} className="text-[11px] font-bold text-ocean-700 flex items-center gap-0.5 hover:underline">
+                    <span>{stage4Count} Stage-4 Ready</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="divide-y divide-slate-100 max-h-56 overflow-y-auto text-xs">
+                {tankFeedings.length === 0 ? (
+                  <p className="py-6 text-center text-slate-400">No Phase 1 feedings recorded for {selectedTankId} yet.</p>
+                ) : (
+                  tankFeedings.map((ev) => (
+                    <div key={ev.id} className="py-2 flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-slate-800 block">{ev.itemName}</span>
+                        <span className="text-[10px] font-mono text-slate-400">Lot {ev.inventoryLotCode} · {ev.timestamp}</span>
+                      </div>
+                      <span className="font-mono font-bold text-amber-700">
+                        {formatNumber(ev.quantity, 2)} {ev.unit}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* KPI Cards Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-            {language === 'en' ? "Total Genitors & Ratio" : "Population & Ratio"}
-          </span>
-          <div className="text-2xl font-black text-slate-900 font-mono mt-1">
-            {totalShrimp} <span className="text-xs text-slate-500 font-bold font-sans">({maleCount}♂ / {femaleCount}♀)</span>
-          </div>
-          <span className="text-[10px] text-slate-500 mt-1 block">
-            1:1 Sex Ratio • {selectedTank?.volumeM3}m³ Volume
-          </span>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-            {language === 'en' ? "Biomass & Charge Density" : "Biomasse & Densité"}
-          </span>
-          <div className="text-2xl font-black text-ocean-700 font-mono mt-1">
-            {totalWeightKg} <span className="text-xs font-sans text-slate-500 font-bold">kg</span>
-          </div>
-          <span className="text-[10px] text-slate-500 mt-1 block">
-            {chargeKgPerM3} kg/m³ (Target: &lt; 0.5 kg/m³)
-          </span>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-            {language === 'en' ? "Fresh Squid Daily Ration" : "Ration Quotidienne Calamar"}
-          </span>
-          <div className="text-2xl font-black text-amber-600 font-mono mt-1">
-            {calculatedSquidRationKg} <span className="text-xs font-sans text-slate-500 font-bold">kg/day</span>
-          </div>
-          <span className="text-[10px] text-amber-700 font-bold mt-1 block">
-            %TN: {tnPercent}% • Biometric Formula
-          </span>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
-          <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
-            {language === 'en' ? "Ovulation Ready (Stage 4)" : "Femelles Stade 4 Prêtes"}
-          </span>
-          <div className="text-2xl font-black text-emerald-600 font-mono mt-1">
-            {stage4Count} <span className="text-xs font-sans text-slate-500 font-bold">females</span>
-          </div>
-          <span className="text-[10px] text-emerald-700 font-bold mt-1 block">
-            Est. Nauplii: {formatCount(stage4Count * 120000)} Nii
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left 2 Cols: Interactive Registration Form */}
-        <form onSubmit={handleSave} className="lg:col-span-2 space-y-6">
-          {/* Section 1: Biometric Balances */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-2xs space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-              <Fish className="w-4 h-4 text-ocean-600" />
-              <span>{language === 'en' ? "1. Biometric Tank Census (Excel Spec)" : "1. Dénombrement Biométrique (Spéc. Excel)"}</span>
+      {/* SUB-PANEL: SAMPLING BY TAG (§8.3) */}
+      {activeSubPanel === 'GONADS_SAMPLING' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <form onSubmit={handleSampleByTag} className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <Scale className="w-4 h-4 text-ocean-600" />
+              <span>Individual Sampling by Eyetag ({selectedTankId})</span>
             </h3>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Female Eyetag ID</label>
+              <select value={sampleFemaleId} onChange={(e) => setSampleFemaleId(e.target.value)} className="w-full p-2.5 border border-slate-200 rounded-xl text-xs font-mono font-bold bg-slate-50">
+                {tankFemales.map((f) => <option key={f.id} value={f.id}>{f.id} (curr {f.averageWeightGrams}g · S{f.gonadStage || 1})</option>)}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  ♂ {language === 'en' ? "Male Count" : "Nb Mâles"}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={maleCount}
-                  onChange={e => setMaleCount(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-ocean-500"
-                />
+                <label className="block font-bold text-slate-600 mb-1">Sampled Weight (g)</label>
+                <input type="number" value={sampleWeightG} onChange={(e) => setSampleWeightG(Number(e.target.value))} className="w-full p-2 border border-slate-200 rounded-lg font-bold" />
               </div>
-
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  ♂ {language === 'en' ? "Male Avg Wt (g)" : "Poids Moyen ♂ (g)"}
-                </label>
-                <input
-                  type="number"
-                  min={30}
-                  max={200}
-                  value={maleAvgWeightGrams}
-                  onChange={e => setMaleAvgWeightGrams(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-ocean-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  ♀ {language === 'en' ? "Female Count" : "Nb Femelles"}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={femaleCount}
-                  onChange={e => setFemaleCount(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-ocean-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  ♀ {language === 'en' ? "Female Avg Wt (g)" : "Poids Moyen ♀ (g)"}
-                </label>
-                <input
-                  type="number"
-                  min={30}
-                  max={250}
-                  value={femaleAvgWeightGrams}
-                  onChange={e => setFemaleAvgWeightGrams(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-ocean-500"
-                />
+                <label className="block font-bold text-slate-600 mb-1">Gonad Stage</label>
+                <select value={sampleGonad} onChange={(e) => setSampleGonad(Number(e.target.value) as 1 | 2 | 3 | 4)} className="w-full p-2 border border-slate-200 rounded-lg font-bold">
+                  <option value={1}>Stage 1</option>
+                  <option value={2}>Stage 2</option>
+                  <option value={3}>Stage 3</option>
+                  <option value={4}>Stage 4 (Ready)</option>
+                </select>
               </div>
             </div>
-          </div>
-
-          {/* Section 2: Nutrition %TN & Fresh Squid Rations */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-2xs space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-                <Utensils className="w-4 h-4 text-amber-600" />
-                <span>{language === 'en' ? "2. Fresh Nutrition & Feeding Rate (%TN)" : "2. Nutrition & Taux de Nourrissage (%TN)"}</span>
-              </h3>
-              <span className="text-xs font-mono font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                Formula: Biomass ({totalWeightKg}kg) × {tnPercent}% = {calculatedSquidRationKg} kg
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  {language === 'en' ? "Feeding Rate (%TN of Biomass)" : "Taux de Nourrissage (%TN)"}
-                </label>
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="range"
-                    min={5.0}
-                    max={15.0}
-                    step={0.5}
-                    value={tnPercent}
-                    onChange={e => setTnPercent(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="font-mono font-bold text-sm text-slate-900 w-12 text-right">
-                    {tnPercent}%
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  {language === 'en' ? "Fresh Squid Daily Deduction" : "Ration Journalière Calamar"}
-                </label>
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                  <span className="text-xs text-slate-600 font-bold">Lot INV-CALAMAR</span>
-                  <span className="font-mono font-black text-sm text-amber-800">
-                    {calculatedSquidRationKg} kg
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Gonad Staging Distribution (Stages 1..4) */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-2xs space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
-                <span>{language === 'en' ? "3. Evening Gonad Staging Matrix" : "3. Matrice Gonadique (Stades 1 à 4)"}</span>
-              </h3>
-              <span className="text-xs text-slate-400">
-                Total Staged: {stage1Count + stage2Count + stage3Count + stage4Count} / {femaleCount}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-center">
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase block">Stage 1</span>
-                <span className="text-[11px] text-slate-500 block">{language === 'en' ? "Immature" : "Immature"}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={stage1Count}
-                  onChange={e => setStage1Count(Number(e.target.value))}
-                  className="w-full mt-2 px-2 py-1.5 text-center font-mono font-bold text-sm border border-slate-200 rounded-lg"
-                />
-              </div>
-
-              <div className="p-3 rounded-2xl bg-blue-50/50 border border-blue-200 text-center">
-                <span className="text-[10px] font-extrabold text-blue-700 uppercase block">Stage 2</span>
-                <span className="text-[11px] text-blue-600 block">{language === 'en' ? "Developing" : "En Dév."}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={stage2Count}
-                  onChange={e => setStage2Count(Number(e.target.value))}
-                  className="w-full mt-2 px-2 py-1.5 text-center font-mono font-bold text-sm border border-blue-200 rounded-lg"
-                />
-              </div>
-
-              <div className="p-3 rounded-2xl bg-purple-50/50 border border-purple-200 text-center">
-                <span className="text-[10px] font-extrabold text-purple-700 uppercase block">Stage 3</span>
-                <span className="text-[11px] text-purple-600 block">{language === 'en' ? "Pre-Ovulation" : "Pré-ovulation"}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={stage3Count}
-                  onChange={e => setStage3Count(Number(e.target.value))}
-                  className="w-full mt-2 px-2 py-1.5 text-center font-mono font-bold text-sm border border-purple-200 rounded-lg"
-                />
-              </div>
-
-              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-center ring-2 ring-emerald-200">
-                <span className="text-[10px] font-extrabold text-emerald-800 uppercase block">Stage 4 ★</span>
-                <span className="text-[11px] text-emerald-700 font-bold block">{language === 'en' ? "Ready (Ponte)" : "Prête Ponte"}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={stage4Count}
-                  onChange={e => setStage4Count(Number(e.target.value))}
-                  className="w-full mt-2 px-2 py-1.5 text-center font-mono font-black text-sm border border-emerald-300 rounded-lg text-emerald-800 bg-white"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Section 4: Water Quality & Microbiology */}
-          <div className="bg-white p-6 rounded-3xl border border-slate-200/90 shadow-2xs space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 flex items-center space-x-2">
-              <Activity className="w-4 h-4 text-ocean-600" />
-              <span>{language === 'en' ? "4. Water Telemetry & TCBS Microbiology" : "4. Qualité de l'Eau & Microbiologie TCBS"}</span>
-            </h3>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  {language === 'en' ? "DO Saturation (%)" : "Oxygène (%)"}
-                </label>
-                <input
-                  type="number"
-                  value={doPercentSat}
-                  onChange={e => setDoPercentSat(Number(e.target.value))}
-                  className={`w-full px-3 py-2 text-xs font-mono font-bold border rounded-xl ${
-                    doPercentSat < 80 ? 'border-rose-400 bg-rose-50 text-rose-800' : 'border-slate-200'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  {language === 'en' ? "Temperature (°C)" : "Température (°C)"}
-                </label>
-                <input
-                  type="number"
-                  step={0.1}
-                  value={waterTemperatureC}
-                  onChange={e => setWaterTemperatureC(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  {language === 'en' ? "TCBS Yellow CFU" : "Colonies Jaunes"}
-                </label>
-                <input
-                  type="number"
-                  value={nbYellowColonies}
-                  onChange={e => setNbYellowColonies(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                  {language === 'en' ? "TCBS Green CFU" : "Colonies Vertes"}
-                </label>
-                <input
-                  type="number"
-                  value={nbGreenColonies}
-                  onChange={e => setNbGreenColonies(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-xs font-mono font-bold border border-slate-200 rounded-xl"
-                />
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-              <span className="text-slate-600">
-                {language === 'en' ? "Yellow/Green Vibrio Ratio:" : "Ratio Vibrio Jaune/Vert :"}
-              </span>
-              <span className={`font-mono font-bold ${ratioYG >= 10 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                {ratioYG} {ratioYG >= 10 ? '✓ (Safe Ratio > 10)' : '⚠ (Elevated Pathogen Risk)'}
-              </span>
-            </div>
-          </div>
-
-          {/* Submit Action */}
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-ocean-600 to-cyan-600 text-white font-bold text-xs shadow-md hover:from-ocean-700 hover:to-cyan-700 transition-all flex items-center space-x-2"
-            >
-              <Save className="w-4 h-4" />
-              <span>{language === 'en' ? "Commit Maturation Log & Deduct Fresh Squid" : "Enregistrer & Déduire Ration Calamar"}</span>
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-xs">
+              Update Female Weight & Recalculate Family Avg
             </button>
-          </div>
-        </form>
+          </form>
 
-        {/* Right Col: Evening Spawner Triage Quick Panel */}
-        <div className="space-y-4">
-          <div className="bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-6 rounded-3xl shadow-md space-y-4">
-            <div className="flex items-center space-x-2 text-indigo-300">
-              <Clock className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">
-                {language === 'en' ? "Evening Protocol (~19:00)" : "Protocole Soir (~19:00)"}
-              </span>
-            </div>
-            
-            <h3 className="text-base font-black">
-              {language === 'en' ? "Stage 4 Spawning Induction" : "Induction de Ponte Stade 4"}
-            </h3>
-            
-            <p className="text-xs text-white/80 leading-relaxed">
-              {language === 'en' 
-                ? "Stage 4 females exhibit dark diamond vitelline bands and must be transferred to individual spawning tanks (SP_01..18)."
-                : "Les femelles stade 4 présentent une bande vitelline sombre et doivent être transférées en bacs de ponte individuels."}
-            </p>
-
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20">
-              <div className="flex justify-between items-center text-xs">
-                <span>{language === 'en' ? "Ready Females in" : "Femelles prêtes dans"} {selectedTankId}:</span>
-                <span className="font-mono font-black text-amber-300 text-sm">{stage4Count}</span>
-              </div>
-            </div>
-
-            {onSelectForSpawning && (
-              <button
-                type="button"
-                onClick={() => onSelectForSpawning()}
-                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 font-black text-xs shadow-md hover:from-amber-300 hover:to-amber-400 transition-all flex items-center justify-center space-x-2"
-              >
-                <span>{language === 'en' ? "Launch Spawning Wizard" : "Ouvrir Assistant de Ponte"}</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Tank History Mini Feed */}
-          <div className="bg-white p-5 rounded-3xl border border-slate-200/90 shadow-2xs space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              {language === 'en' ? "Active Females in Tank" : "Génitrices Présentes"}
-            </h4>
-
-            <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
-              {tankStage4Females.slice(0, 6).map(f => (
-                <div key={f.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="font-mono font-bold text-slate-900 block">{f.id}</span>
-                    <span className="text-[10px] text-slate-400">
-                      {f.averageWeightGrams}g • {f.certification}
-                    </span>
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h4 className="font-bold text-slate-900 text-sm">Tagged Females in {selectedTankId}</h4>
+            <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs">
+              {tankFemales.map((f) => (
+                <div key={f.id} className="py-2 flex items-center justify-between">
+                  <span className="font-mono font-bold text-slate-900">{f.id}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-slate-700">{f.averageWeightGrams}g</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Stage {f.gonadStage || 1}</span>
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    f.gonadStage === 4 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
-                  }`}>
-                    Stage {f.gonadStage || 1}
-                  </span>
                 </div>
               ))}
             </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* SUB-PANEL: ABLATION & LIGATURE BULK CHECKLIST (§8.4) */}
+      {activeSubPanel === 'ABLATION' && (
+        <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <Scissors className="w-4 h-4 text-indigo-600" />
+                <span>Eyestalk Ablation & Ligature Bulk Checklist ({selectedTankId})</span>
+              </h3>
+              <p className="text-xs text-slate-500">Select unablated females from tank roster to mark ligature date & operator.</p>
+            </div>
+            <button
+              disabled={ablationSelectedIds.length === 0}
+              onClick={handleAblateBatch}
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 text-white font-bold text-xs"
+            >
+              Mark {ablationSelectedIds.length} Ablated Today
+            </button>
+          </div>
+          {unablatedInTank.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+              <Fish className="w-4 h-4" /> All active tagged females in {selectedTankId} are already ablated.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {unablatedInTank.map((f) => {
+                const checked = ablationSelectedIds.includes(f.id);
+                return (
+                  <label
+                    key={f.id}
+                    className={`p-3 rounded-xl border cursor-pointer flex items-center justify-between text-xs ${
+                      checked ? 'bg-indigo-50 border-indigo-400 font-bold' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setAblationSelectedIds((p) => (checked ? p.filter((x) => x !== f.id) : [...p, f.id]))
+                        }
+                      />
+                      <span className="font-mono text-slate-900">{f.id}</span>
+                    </div>
+                    <span className="text-slate-500">{f.averageWeightGrams}g</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
